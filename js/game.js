@@ -94,7 +94,7 @@ const SVG = {
 
   hero(id) {
     if (ART_PATHS[id]) {
-      return `<img src="${ART_PATHS[id]}" alt="${id}" class="unit-portrait" />`;
+      return `<img src="${ART_PATHS[id]}" alt="${id}" class="unit-portrait" loading="eager" decoding="sync" />`;
     }
     return `<svg viewBox="0 0 100 100" width="100%" height="100%">
       <circle cx="50" cy="50" r="48" fill="#1d2b24" stroke="#cba258" stroke-width="3"/>
@@ -106,7 +106,7 @@ const SVG = {
     </svg>`;
   },
 
-  joel: () => `<img src="${ART_PATHS.joel}" alt="Merchant Joel" />`,
+  joel: () => `<img loading="eager" decoding="sync" src="${ART_PATHS.joel}" alt="Merchant Joel" loading="eager" decoding="sync" />`,
 
   cardArt(icon, type) {
     const bg = {
@@ -155,7 +155,7 @@ const SVG = {
         <path d="M46 49 L54 53 M74 49 L66 53" stroke="#23140e" stroke-width="3" stroke-linecap="round"/>
         <circle cx="50" cy="54" r="2.2" fill="#23140e"/><circle cx="70" cy="54" r="2.2" fill="#23140e"/>
       </svg>`;
-      case 'karen': return `<img src="${ART_PATHS.karen}" alt="Karen, Sovereign of Complaints" class="unit-portrait" />`;
+      case 'karen': return `<img loading="eager" decoding="sync" src="${ART_PATHS.karen}" alt="Karen, Sovereign of Complaints" class="unit-portrait" loading="eager" decoding="sync" />`;
       case '_karen_svg': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
         <ellipse cx="60" cy="110" rx="40" ry="9" fill="rgba(0,0,0,0.4)"/>
         <path d="M24 106 Q60 64 96 106 Z" fill="#8e44ad" stroke="#efd08a" stroke-width="3"/>
@@ -177,7 +177,7 @@ const SVG = {
         <text x="65" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#efd08a">42 ORDERS</text>
         <circle cx="53" cy="76" r="3" fill="#ff5252"/><circle cx="77" cy="76" r="3" fill="#ff5252"/>
       </svg>`;
-      case 'machine': return `<img src="${ART_PATHS.machine}" alt="Overheated La Marzocco" class="unit-portrait" />`;
+      case 'machine': return `<img loading="eager" decoding="sync" src="${ART_PATHS.machine}" alt="Overheated La Marzocco" class="unit-portrait" loading="eager" decoding="sync" />`;
       case '_machine_svg': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
         <ellipse cx="65" cy="110" rx="48" ry="9" fill="rgba(0,0,0,0.45)"/>
         <rect x="18" y="30" width="94" height="74" rx="10" fill="#922b21" stroke="#efd08a" stroke-width="3"/>
@@ -196,7 +196,7 @@ const SVG = {
         <rect x="63" y="38" width="13" height="8" rx="1" fill="#111"/>
         <path d="M48 53 L72 53" stroke="#2c1d18" stroke-width="2.5"/>
       </svg>`;
-      case 'inquisitor': return `<img src="${ART_PATHS.inquisitor}" alt="The Decaf Inquisitor" class="unit-portrait" />`;
+      case 'inquisitor': return `<img loading="eager" decoding="sync" src="${ART_PATHS.inquisitor}" alt="The Decaf Inquisitor" class="unit-portrait" loading="eager" decoding="sync" />`;
       case '_inquisitor_svg': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
         <ellipse cx="65" cy="110" rx="44" ry="9" fill="rgba(0,0,0,0.5)"/>
         <path d="M30 106 L65 18 L100 106 Z" fill="#2e4053" stroke="#85c1e9" stroke-width="3"/>
@@ -205,7 +205,7 @@ const SVG = {
         <line x1="22" y1="24" x2="22" y2="104" stroke="#d5dbdb" stroke-width="4"/>
         <circle cx="22" cy="22" r="10" fill="#5dade2" stroke="#fff" stroke-width="2"/>
       </svg>`;
-      case 'baron': return `<img src="${ART_PATHS.baron}" alt="Baron Corporate Malfeasance" class="unit-portrait" />`;
+      case 'baron': return `<img loading="eager" decoding="sync" src="${ART_PATHS.baron}" alt="Baron Corporate Malfeasance" class="unit-portrait" loading="eager" decoding="sync" />`;
       case '_baron_svg_unused': {
         const glow = phase === 3 ? '#ff3d00' : phase === 2 ? '#f39c12' : '#cba258';
         const robe = phase === 3 ? '#4a0000' : phase === 2 ? '#3b150e' : '#1b110d';
@@ -360,19 +360,19 @@ const CARDS = {
   boiling_over: defCard({ id: 'boiling_over', name: 'Boiling Over', hero: 'gwen', rarity: 'Rare', type: 'Skill', cost: 2, target: 'all', icon: '🌋', scald: 9, uncaff: 2, up: { scald: 13, uncaff: 2 }, desc: d => `Apply ${d.scald} Scald & ${d.uncaff} Uncaffeinated to ALL.` }),
   elixir_reserve: defCard({ id: 'elixir_reserve', name: 'Elixir of Reserve', hero: 'gwen', rarity: 'Rare', type: 'Skill', cost: 1, target: 'self', icon: '💎', heal: 8, energy: 2, exhaust: true, up: { heal: 12, energy: 2 }, desc: d => `Heal ${d.heal} HP. Gain ${d.energy} Energy. Exhaust.` }),
 
-  // === DEWY (Bakery Tactician) ===
-  crumb_toss: defCard({ id: 'crumb_toss', name: 'Crumb Toss', hero: 'dewy', rarity: 'Starter', type: 'Attack', cost: 0, icon: '🥐', dmg: 4, exhaust: true, up: { dmg: 7 }, desc: d => `Deal ${d.dmg} dmg. Exhaust.` }),
-  bake_fresh: defCard({ id: 'bake_fresh', name: 'Bake Fresh', hero: 'dewy', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '🧁', block: 5, makeCrumbs: 2, up: { block: 8, makeCrumbs: 2 }, desc: d => `Gain ${d.block} Block. Add ${d.makeCrumbs} Cake Pops to hand.` }),
+  // === DUY (Bakery Tactician) ===
+  crumb_toss: defCard({ id: 'crumb_toss', name: 'Crumb Toss', hero: 'duy', rarity: 'Starter', type: 'Attack', cost: 0, icon: '🥐', dmg: 4, exhaust: true, up: { dmg: 7 }, desc: d => `Deal ${d.dmg} dmg. Exhaust.` }),
+  bake_fresh: defCard({ id: 'bake_fresh', name: 'Bake Fresh', hero: 'duy', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '🧁', block: 5, makeCrumbs: 2, up: { block: 8, makeCrumbs: 2 }, desc: d => `Gain ${d.block} Block. Add ${d.makeCrumbs} Cake Pops to hand.` }),
   cake_pop_token: defCard({ id: 'cake_pop_token', name: 'Mini Cake Pop', hero: 'token', rarity: 'Common', type: 'Attack', cost: 0, icon: '🍭', dmg: 5, exhaust: true, up: { dmg: 8 }, desc: d => `Deal ${d.dmg} dmg. Exhaust.` }),
-  sprinkle_storm: defCard({ id: 'sprinkle_storm', name: 'Sprinkle Storm', hero: 'dewy', rarity: 'Common', type: 'Attack', cost: 1, target: 'all', icon: '✨', dmg: 5, hits: 2, up: { dmg: 7, hits: 2 }, desc: d => `Deal ${d.dmg}x${d.hits} dmg to ALL.` }),
-  clear_the_case: defCard({ id: 'clear_the_case', name: 'Clear the Case', hero: 'dewy', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🧹', block: 6, makeCrumbs: 2, exhaust: true, up: { block: 9, makeCrumbs: 3 }, desc: d => `Gain ${d.block} Block. Add ${d.makeCrumbs} Cake Pops. Exhaust.` }),
-  sugar_rush: defCard({ id: 'sugar_rush', name: 'Sugar Rush', hero: 'dewy', rarity: 'Common', type: 'Skill', cost: 0, target: 'self', icon: '🍬', energy: 1, draw: 2, crash: 2, up: { energy: 2, draw: 2, crash: 2 }, desc: d => `Gain ${d.energy} Energy, draw ${d.draw}. Take ${d.crash} Crash.` }),
-  cinnamon_twist: defCard({ id: 'cinnamon_twist', name: 'Cinnamon Twist', hero: 'dewy', rarity: 'Uncommon', type: 'Attack', cost: 1, icon: '🌀', dmg: 8, block: 5, charge: 1, up: { dmg: 11, block: 7, charge: 1 }, desc: d => `Deal ${d.dmg} dmg, ${d.block} Block, +${d.charge} Charge.` }),
-  box_of_dozens: defCard({ id: 'box_of_dozens', name: 'Box of Dozens', hero: 'dewy', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '📦', makeCrumbs: 3, exhaust: true, up: { cost: 0, makeCrumbs: 3 }, desc: d => `Add ${d.makeCrumbs} Cake Pops to your hand. Exhaust.` }),
-  trash_receipt: defCard({ id: 'trash_receipt', name: 'Trash the Receipt', hero: 'dewy', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '🗑️', block: 12, draw: 1, exhaust: true, up: { block: 16, draw: 2 }, desc: d => `Gain ${d.block} Block. Draw ${d.draw}. Exhaust.` }),
-  warm_the_oven: defCard({ id: 'warm_the_oven', name: 'Warm the Oven', hero: 'dewy', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: 'TRAIN', roast: 2, scaldSelfOff: true, up: { roast: 3 }, desc: d => `Gain ${d.roast} Roast.` }),
-  end_of_day_liq: defCard({ id: 'end_of_day_liq', name: 'End-of-Day Sale', hero: 'dewy', rarity: 'Rare', type: 'Attack', cost: 2, target: 'all', icon: '🏷️', dmg: 20, makeCrumbs: 3, exhaust: true, up: { dmg: 26, makeCrumbs: 4 }, desc: d => `Deal ${d.dmg} dmg to ALL. Add ${d.makeCrumbs} Cake Pops. Exhaust.` }),
-  glazed_over: defCard({ id: 'glazed_over', name: 'Glazed Over', hero: 'dewy', rarity: 'Rare', type: 'Skill', cost: 1, target: 'all', icon: '🍩', decaf: 2, uncaff: 2, exhaust: true, up: { cost: 0, decaf: 2, uncaff: 2 }, desc: d => `Apply ${d.decaf} Decaf & ${d.uncaff} Uncaffeinated to ALL. Exhaust.` }),
+  sprinkle_storm: defCard({ id: 'sprinkle_storm', name: 'Sprinkle Storm', hero: 'duy', rarity: 'Common', type: 'Attack', cost: 1, target: 'all', icon: '✨', dmg: 5, hits: 2, up: { dmg: 7, hits: 2 }, desc: d => `Deal ${d.dmg}x${d.hits} dmg to ALL.` }),
+  clear_the_case: defCard({ id: 'clear_the_case', name: 'Clear the Case', hero: 'duy', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🧹', block: 6, makeCrumbs: 2, exhaust: true, up: { block: 9, makeCrumbs: 3 }, desc: d => `Gain ${d.block} Block. Add ${d.makeCrumbs} Cake Pops. Exhaust.` }),
+  sugar_rush: defCard({ id: 'sugar_rush', name: 'Sugar Rush', hero: 'duy', rarity: 'Common', type: 'Skill', cost: 0, target: 'self', icon: '🍬', energy: 1, draw: 2, crash: 2, up: { energy: 2, draw: 2, crash: 2 }, desc: d => `Gain ${d.energy} Energy, draw ${d.draw}. Take ${d.crash} Crash.` }),
+  cinnamon_twist: defCard({ id: 'cinnamon_twist', name: 'Cinnamon Twist', hero: 'duy', rarity: 'Uncommon', type: 'Attack', cost: 1, icon: '🌀', dmg: 8, block: 5, charge: 1, up: { dmg: 11, block: 7, charge: 1 }, desc: d => `Deal ${d.dmg} dmg, ${d.block} Block, +${d.charge} Charge.` }),
+  box_of_dozens: defCard({ id: 'box_of_dozens', name: 'Box of Dozens', hero: 'duy', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '📦', makeCrumbs: 3, exhaust: true, up: { cost: 0, makeCrumbs: 3 }, desc: d => `Add ${d.makeCrumbs} Cake Pops to your hand. Exhaust.` }),
+  trash_receipt: defCard({ id: 'trash_receipt', name: 'Trash the Receipt', hero: 'duy', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '🗑️', block: 12, draw: 1, exhaust: true, up: { block: 16, draw: 2 }, desc: d => `Gain ${d.block} Block. Draw ${d.draw}. Exhaust.` }),
+  warm_the_oven: defCard({ id: 'warm_the_oven', name: 'Warm the Oven', hero: 'duy', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: 'TRAIN', roast: 2, scaldSelfOff: true, up: { roast: 3 }, desc: d => `Gain ${d.roast} Roast.` }),
+  end_of_day_liq: defCard({ id: 'end_of_day_liq', name: 'End-of-Day Sale', hero: 'duy', rarity: 'Rare', type: 'Attack', cost: 2, target: 'all', icon: '🏷️', dmg: 20, makeCrumbs: 3, exhaust: true, up: { dmg: 26, makeCrumbs: 4 }, desc: d => `Deal ${d.dmg} dmg to ALL. Add ${d.makeCrumbs} Cake Pops. Exhaust.` }),
+  glazed_over: defCard({ id: 'glazed_over', name: 'Glazed Over', hero: 'duy', rarity: 'Rare', type: 'Skill', cost: 1, target: 'all', icon: '🍩', decaf: 2, uncaff: 2, exhaust: true, up: { cost: 0, decaf: 2, uncaff: 2 }, desc: d => `Apply ${d.decaf} Decaf & ${d.uncaff} Uncaffeinated to ALL. Exhaust.` }),
 
 
   // === EXTRA SHARED STARBUCKS MENU (Refreshers, Sandwiches, Bakery) ===
@@ -423,6 +423,23 @@ const CARDS = {
   whipped_cream_shield: defCard({ id: 'whipped_cream_shield', name: 'Whipped Cream Shield', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🍦', block: 9, foam: 5, up: { block: 12, foam: 8 }, desc: d => `Gain ${d.block} Block & ${d.foam} Foam.` }),
   extra_shot: defCard({ id: 'extra_shot', name: 'Extra Shot', rarity: 'Uncommon', type: 'Skill', cost: 0, target: 'self', icon: '➕', energy: 1, charge: 2, exhaust: true, up: { energy: 1, charge: 3 }, desc: d => `Gain ${d.energy} Energy & ${d.charge} Charge. Exhaust.` }),
 
+
+  // === V4 HIGH-ENERGY (2-5 COST) & HEARTHSTONE MECHANIC CARDS ===
+  creamy_blessing: defCard({ id: 'creamy_blessing', name: 'Creamy Divine Blessing', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', block: 8, divineShield: true, up: { block: 12, divineShield: true }, desc: d => `<span class="kw-tag divine">Divine Shield</span> Gain ${d.block} Block.` }),
+  mystery_tasting: defCard({ id: 'mystery_tasting', name: 'Mystery Tasting Menu', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', discover: 'menu', up: { cost: 0, discover: 'menu' }, desc: () => `<span class="kw-tag discover">Discover</span> Pick 1 of 3 Menu cards to add to hand.` }),
+  secret_decaf_trap: defCard({ id: 'secret_decaf_trap', name: 'Secret: Decaf Trap', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', secret: 'decaf_trap', up: { cost: 0, secret: 'decaf_trap' }, desc: () => `<span class="kw-tag secret">Secret</span> When hit, cut dmg in half & apply 2 Decaf.` }),
+  secret_hot_splash: defCard({ id: 'secret_hot_splash', name: 'Secret: Hot Splash', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', secret: 'hot_splash', up: { cost: 0, secret: 'hot_splash' }, desc: () => `<span class="kw-tag secret">Secret</span> When hit, deal 14 dmg & 3 Scald back.` }),
+  secret_tip_ward: defCard({ id: 'secret_tip_ward', name: 'Secret: Tip Jar Ward', rarity: 'Uncommon', type: 'Skill', cost: 2, target: 'self', secret: 'tip_ward', up: { cost: 1, secret: 'tip_ward' }, desc: () => `<span class="kw-tag secret">Secret</span> When hit, gain 14 Block & Divine Shield.` }),
+  junior_barista: defCard({ id: 'junior_barista', name: 'Summon Junior Barista', rarity: 'Uncommon', type: 'Skill', cost: 2, target: 'self', summon: { name: 'Junior Barista', hp: 18, atk: 6, taunt: false }, up: { summon: { name: 'Senior Barista', hp: 24, atk: 9, taunt: false } }, desc: d => `<span class="kw-tag">Battlecry</span> Summon ${d.summon.name} (${d.summon.hp} HP, ${d.summon.atk} dmg/turn).` }),
+  matcha_grove_tempest: defCard({ id: 'matcha_grove_tempest', name: 'Matcha Grove Tempest', rarity: 'Rare', type: 'Skill', cost: 3, target: 'all', block: 16, frost: 2, discover: 'drink', up: { block: 22, frost: 3, discover: 'drink' }, desc: d => `<span class="kw-tag discover">Discover</span> Gain ${d.block} Block, ${d.frost} Frost to ALL, Discover a Drink.` }),
+  divine_foam_sanctuary: defCard({ id: 'divine_foam_sanctuary', name: 'Divine Foam Sanctuary', rarity: 'Rare', type: 'Skill', cost: 3, target: 'self', block: 20, divineShield: true, summon: { name: 'Foam Sentinel', hp: 22, atk: 0, taunt: true }, up: { block: 26, divineShield: true, summon: { name: 'Foam Sentinel', hp: 30, atk: 4, taunt: true } }, desc: d => `<span class="kw-tag divine">Divine Shield</span> <span class="kw-tag taunt">Taunt</span> ${d.block} Block + Summon Sentinel.` }),
+  grand_roaster_decree: defCard({ id: 'grand_roaster_decree', name: 'Grand Roaster Decree', rarity: 'Rare', type: 'Attack', cost: 3, target: 'all', dmg: 22, scald: 2, up: { dmg: 28, scald: 4 }, desc: d => `<span class="kw-tag">Battlecry</span> Deal ${d.dmg} dmg & ${d.scald} Scald to ALL.` }),
+  espresso_excalibur: defCard({ id: 'espresso_excalibur', name: 'Espresso Excalibur', rarity: 'Rare', type: 'Attack', cost: 4, icon: '', dmg: 32, comboDmg: 14, lifesteal: true, up: { dmg: 40, comboDmg: 18, lifesteal: true }, desc: d => `<span class="kw-tag lifesteal">Lifesteal</span> Deal ${d.dmg} dmg. Combo: +${d.comboDmg} dmg.` }),
+  croissant_hundred_storm: defCard({ id: 'croissant_hundred_storm', name: 'Croissant Storm', rarity: 'Rare', type: 'Attack', cost: 4, target: 'all', dmg: 10, hits: 4, exhaust: true, up: { dmg: 13, hits: 4 }, desc: d => `<span class="kw-tag">Battlecry</span> Deal ${d.dmg}x${d.hits} dmg to ALL. Exhaust.` }),
+  reserve_guardian_golem: defCard({ id: 'reserve_guardian_golem', name: 'Reserve Guardian Golem', rarity: 'Rare', type: 'Skill', cost: 4, target: 'self', divineShield: true, summon: { name: 'Croissant Golem', hp: 36, atk: 8, taunt: true }, up: { divineShield: true, summon: { name: 'Croissant Golem', hp: 46, atk: 11, taunt: true } }, desc: d => `<span class="kw-tag taunt">Taunt</span> <span class="kw-tag divine">Divine Shield</span> Summon ${d.summon.hp} HP Golem (${d.summon.atk} atk).` }),
+  sirens_cataclysm: defCard({ id: 'sirens_cataclysm', name: 'Siren Cataclysm', rarity: 'Rare', type: 'Attack', cost: 5, target: 'all', dmg: 46, uncaff: 3, scald: 3, lifesteal: true, exhaust: true, up: { dmg: 58, uncaff: 3, scald: 4, lifesteal: true }, desc: d => `<span class="kw-tag lifesteal">Lifesteal</span> Deal ${d.dmg} dmg, ${d.uncaff} Uncaff & ${d.scald} Scald to ALL. Exhaust.` }),
+  apex_citadel_fortress: defCard({ id: 'apex_citadel_fortress', name: 'Apex Citadel Fortress', rarity: 'Rare', type: 'Skill', cost: 5, target: 'self', block: 40, foam: 12, divineShield: true, summon: { name: 'Espresso Totem', hp: 26, atk: 10, taunt: true }, up: { block: 50, foam: 16, divineShield: true, summon: { name: 'Espresso Totem', hp: 34, atk: 13, taunt: true } }, desc: d => `<span class="kw-tag divine">Divine Shield</span> <span class="kw-tag taunt">Taunt</span> ${d.block} Block, ${d.foam} Foam + Totem.` }),
+
   // === STATUS / CURSES ===
   decaf_slump: defCard({ id: 'decaf_slump', name: 'Decaf Slump', rarity: 'Starter', type: 'Status', cost: 1, target: 'self', icon: '😴', exhaust: true, desc: () => 'Unplayable mood. Spend 1 Energy to Exhaust.' }),
   burnt_grounds: defCard({ id: 'burnt_grounds', name: 'Burnt Grounds', rarity: 'Starter', type: 'Status', cost: -1, target: 'self', icon: '🪨', unplayable: true, desc: () => 'Unplayable. Clogs your hand.' }),
@@ -461,7 +478,7 @@ const HEROES = [
     starter: ['strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'frost_blend', 'scalding_pour', 'egg_bites']
   },
   {
-    id: 'dewy', name: 'Dewy', title: 'The Bakery Tactician', maxHp: 68, stars: 95, relic: 'display_tongs',
+    id: 'duy', name: 'Duy', title: 'The Bakery Tactician', maxHp: 68, stars: 95, relic: 'display_tongs',
     desc: 'Exhaust synergies, Sugar Rush tempo, and Cake Pop barrage generation.',
     starter: ['strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'crumb_toss', 'bake_fresh', 'butter_croissant']
   }
@@ -1040,7 +1057,10 @@ function startCombat(type) {
     targetIdx: 0,
     turn: 1,
     energy: 3 + (hasRelic('golden_portafilter') ? 1 : 0),
-    maxEnergy: 3 + (hasRelic('golden_portafilter') ? 1 : 0),
+    maxEnergy: 6,
+    energyPerTurn: 3 + (hasRelic('golden_portafilter') ? 1 : 0),
+    secrets: [],
+    allies: [],
     block: 0,
     charge: hasRelic('double_wall') ? 1 : 0,
     cardsPlayedThisTurn: 0,
@@ -1204,6 +1224,50 @@ function dealDamageToEnemy(enemy, rawDmg, isAttack = true) {
 
 function dealDamageToPlayer(rawDmg) {
   let dmg = rawDmg;
+  // Trigger Secrets on incoming attack!
+  if (combat.secrets && combat.secrets.length) {
+    const sec = combat.secrets.shift();
+    if (sec === 'decaf_trap') {
+      dmg = Math.round(dmg * 0.5);
+      combat.enemies.forEach(e => { if (!e.dead) addStatus(e.status, 'decaf', 2); });
+      toast('SECRET: Decaf Trap! Damage halved & Decaf applied!');
+      spawnFloat('player', 'DECAF TRAP!', 'special');
+    } else if (sec === 'hot_splash') {
+      combat.enemies.forEach(e => { if (!e.dead) { dealDamageToEnemy(e, 14, false); addStatus(e.status, 'scald', 3); } });
+      toast('SECRET: Hot Splash! 14 dmg & 3 Scald to enemies!');
+      spawnFloat('player', 'HOT SPLASH!', 'special');
+    } else if (sec === 'tip_ward') {
+      combat.block += 14;
+      combat.playerStatus.divineShield = 1;
+      toast('SECRET: Tip Jar Ward! Hit negated, +14 Block & Divine Shield!');
+      spawnFloat('player', 'TIP JAR WARD!', 'special');
+      Sound.play('block');
+      return;
+    }
+    Sound.play('buff');
+  }
+  // Divine Shield absorbs entire hit!
+  if (dmg > 0 && combat.playerStatus.divineShield) {
+    delete combat.playerStatus.divineShield;
+    const pEl = document.querySelector('.combatant.player .combatant-art');
+    if (pEl) { const r = pEl.getBoundingClientRect(); FX.ring(r.left + r.width/2, r.top + r.height/2, '#ffe082', 92); }
+    spawnFloat('player', 'SHIELD BROKEN!', 'special');
+    Sound.play('block');
+    return;
+  }
+  // Taunt Allies absorb hits before the Hero!
+  const tauntAlly = combat.allies ? combat.allies.find(a => a.taunt && a.hp > 0) : null;
+  if (dmg > 0 && tauntAlly) {
+    const absorbed = Math.min(tauntAlly.hp, dmg);
+    tauntAlly.hp -= absorbed;
+    dmg -= absorbed;
+    spawnFloat('player', `${tauntAlly.name} -${absorbed}`, 'block');
+    if (tauntAlly.hp <= 0) {
+      combat.allies = combat.allies.filter(a => a.hp > 0);
+      toast(`${tauntAlly.name} was defeated!`);
+    }
+    if (dmg <= 0) return;
+  }
   if (combat.block > 0) {
     const blocked = Math.min(combat.block, dmg);
     combat.block -= blocked;
@@ -1313,15 +1377,20 @@ function playCard(handIndex) {
     if (pArt) { pArt.classList.remove('lunge-right'); void pArt.offsetWidth; pArt.classList.add('lunge-right'); }
 
     const targets = c.target === 'all' ? combat.enemies.filter(e => !e.dead) : [target];
-    const pStyle = c.frost ? 'frost' : (c.scald ? 'fire' : (c.makeCrumbs || state.heroId === 'dewy' ? 'blade' : 'espresso'));
+    const pStyle = c.frost ? 'frost' : (c.scald ? 'fire' : (c.makeCrumbs || state.heroId === 'duy' ? 'blade' : 'espresso'));
     targets.forEach(t => {
       FX.projectile('.combatant.player .combatant-art', `[data-euid="${t.uid}"] .combatant-art`, pStyle);
     });
     for (let h = 0; h < hits; h++) {
       targets.forEach(t => {
         if (!t.dead) {
+          const prevHp = t.hp;
           const d = calcAttackDmg(base, combat.playerStatus, t.status);
           dealDamageToEnemy(t, d, true);
+          if (c.lifesteal) {
+            const dealt = Math.max(0, prevHp - t.hp);
+            if (dealt > 0) { changeHp(dealt); spawnFloat('player', `+${dealt} LIFESTEAL`, 'heal'); }
+          }
         }
       });
     }
@@ -1362,6 +1431,15 @@ function playCard(handIndex) {
   if (c.plated) { addStatus(combat.playerStatus, 'plated', c.plated); Sound.play('buff'); }
   if (c.crash) addStatus(combat.playerStatus, 'sugarCrash', c.crash);
   if (c.cleanse) { delete combat.playerStatus.decaf; delete combat.playerStatus.uncaffeinated; delete combat.playerStatus.sugarCrash; }
+  if (c.divineShield) { combat.playerStatus.divineShield = 1; spawnFloat('player', 'DIVINE SHIELD', 'special'); Sound.play('buff'); }
+  if (c.secret) { combat.secrets.push(c.secret); spawnFloat('player', 'SECRET SET', 'buff'); Sound.play('buff'); }
+  if (c.summon) {
+    if (combat.allies.length >= 3) combat.allies.shift();
+    combat.allies.push(Object.assign({ uid: 'al_' + Math.random().toString(36).slice(2,8), maxHp: c.summon.hp }, c.summon));
+    spawnFloat('player', 'SUMMONED ' + c.summon.name.toUpperCase(), 'special');
+    Sound.play('buff');
+  }
+  if (c.discover) { openDiscoverModal(c.discover); }
 
   // Debuffs on enemies
   const debuffTargets = c.target === 'all' ? combat.enemies.filter(e => !e.dead) : [target];
@@ -1436,6 +1514,20 @@ function endTurn() {
   if (!combat || combat.busy) return;
   combat.busy = true;
 
+  // Summoned Allies attack at end of turn!
+  if (combat.allies && combat.allies.length) {
+    combat.allies.forEach(a => {
+      if (a.atk > 0) {
+        const aliveE = combat.enemies.filter(e => !e.dead);
+        if (aliveE.length) {
+          const tgt = aliveE[Math.floor(Math.random() * aliveE.length)];
+          dealDamageToEnemy(tgt, a.atk, false);
+          spawnFloat(tgt.uid, `${a.name} -${a.atk}`, 'dmg');
+        }
+      }
+    });
+    if (checkVictory()) return;
+  }
   // Player end-of-turn effects
   if (combat.playerStatus.plated) combat.block += combat.playerStatus.plated;
   if (combat.playerStatus.sugarCrash) {
@@ -1523,7 +1615,7 @@ function endTurn() {
     if (combat.playerStatus.uncaffeinated) addStatus(combat.playerStatus, 'uncaffeinated', -1);
     if (combat.playerStatus.decaf) addStatus(combat.playerStatus, 'decaf', -1);
 
-    combat.energy = combat.maxEnergy;
+    combat.energy = Math.min(combat.maxEnergy, combat.energy + combat.energyPerTurn);
     combat.cardsPlayedThisTurn = 0;
     combat.attacksPlayedThisTurn = 0;
     combat.skillsPlayedThisTurn = 0;
@@ -1882,10 +1974,10 @@ function renderTitle(v) {
   <div class="screen-title">
     <div class="title-card-panel">
       <div class="title-hero-showcase">
-        <div class="title-mini-hero"><img src="${ART_PATHS.damien}" alt="Damien" title="Damien — Espresso Striker"/></div>
-        <div class="title-mini-hero"><img src="${ART_PATHS.shon}" alt="Shon" title="Shon — Cold Brew Tank"/></div>
-        <div class="title-mini-hero"><img src="${ART_PATHS.gwen}" alt="Gwen" title="Gwen — Frappuccino Alchemist"/></div>
-        <div class="title-mini-hero"><img src="${ART_PATHS.dewy}" alt="Dewy" title="Dewy — Bakery Tactician"/></div>
+        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.damien}" alt="Damien" title="Damien — Espresso Striker"/></div>
+        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.shon}" alt="Shon" title="Shon — Cold Brew Tank"/></div>
+        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.gwen}" alt="Gwen" title="Gwen — Frappuccino Alchemist"/></div>
+        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.duy}" alt="Duy" title="Duy — Bakery Tactician"/></div>
       </div>
       <h1 class="title-h1">Siren's Spire</h1>
       <div class="title-sub">A Starbucks Fantasy Deck-Building Roguelike</div>
@@ -1928,6 +2020,8 @@ function renderTitle(v) {
   document.getElementById('btn-continue')?.addEventListener('click', () => {
     Sound.init();
     if (loadRun()) {
+      if (state.heroId === 'dewy') state.heroId = 'duy';
+      if (state.heroName === 'Dewy') state.heroName = 'Duy';
       if (state.screen === 'combat') state.screen = 'map';
       renderCurrentScreen();
     }
@@ -1935,10 +2029,11 @@ function renderTitle(v) {
   document.getElementById('btn-compendium').addEventListener('click', () => openCompendiumModal('cards'));
   document.getElementById('btn-howto').addEventListener('click', () => {
     openModal('How to Play — Siren\'s Spire', `<div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5;color:#e5efe9">
-      <p><strong>1. Build Your Deck:</strong> Each turn you have Energy (BREW) to play Attacks, Skills, and Powers. Block resets at the start of your next turn unless retained by <em>Steamed Foam</em> or Shon's Tumbler.</p>
+      <p><strong>1. Stacking Energy (Max 6):</strong> You start with <strong>3 Energy</strong> and gain <strong>+3 every turn</strong> — unused Energy <strong>banks up to 6</strong> so you can play huge 4 & 5-cost finishers! Block resets at the start of your next turn unless retained by <em>Steamed Foam</em> or Shon's Tumbler.</p>
       <p><strong>2. Watch Enemy Intents:</strong> Floating icons above enemies telegraph their next move (Attack, Multi-Attack, Block, Buff, Debuff). Click an enemy to target it before playing single-target cards.</p>
       <p><strong>3. Espresso Charge & Combos:</strong> Filling all 5 Charge pips triggers <strong>Over-Extract!</strong> (auto-deals 10 damage to ALL enemies and grants +1 Energy). Playing 3+ cards in a turn activates <em>Combo</em> bonuses.</p>
       <p><strong>4. Key Status Effects:</strong> <em>Roast</em> (+Attack dmg), <em>Precision</em> (+Block), <em>Caffeine Rush</em> (+Attack dmg & extra draw at 3+), <em>Scald</em> (DoT), <em>Frost</em> (-20% dmg & +3 dmg taken), <em>Uncaffeinated</em> (+50% dmg taken), <em>Decaf</em> (-25% dmg dealt).</p>
+      <p><strong>Hearthstone Keywords:</strong> <em>Battlecry</em> (instant effect), <em>Combo</em> (bonus if another card was played this turn), <em>Discover</em> (pick 1 of 3 cards to hand), <em>Divine Shield</em> (absorbs next hit completely), <em>Secret</em> (hidden trap that triggers on enemy attack), <em>Lifesteal</em> (heal equal to damage dealt), and <em>Summon / Taunt</em> (helper units that attack or absorb hits).</p>
       <p><strong>5. Controls:</strong> Click cards to play, or use keyboard keys <strong>1–9</strong> to play cards and <strong>E</strong> to End Turn. Click the Drink slots in the top bar during combat to use potions. Your run auto-saves to your browser!</p>
     </div>`);
   });
@@ -2131,8 +2226,9 @@ function renderCombat(v = document.getElementById('main-view')) {
       <div class="arena-counter-line"></div>
 
       <!-- Player -->
-      <div class="combatant player">
-        <div style="min-height:22px"></div>
+      ${combat.allies && combat.allies.length ? `<div class="allies-strip">${combat.allies.map(a => `<div class="ally-card ${a.taunt ? 'taunt' : ''}"><div>${a.taunt ? '[TAUNT] ' : ''}${a.name}</div><div style="font-size:9px;color:#cfe0d8">HP ${a.hp}/${a.maxHp}${a.atk ? ` · ATK ${a.atk}` : ''}</div><div class="ally-hp-bar"><div class="ally-hp-fill" style="width:${Math.max(0,(a.hp/a.maxHp)*100)}%"></div></div></div>`).join('')}</div>` : ''}
+      <div class="combatant player ${combat.playerStatus.divineShield ? 'has-divine' : ''}">
+        <div style="min-height:22px;display:flex;gap:4px;align-items:center">${combat.secrets && combat.secrets.length ? `<span class="secret-badge">SECRET x${combat.secrets.length}</span>` : ''}</div>
         <div class="combatant-art">${SVG.hero(state.heroId)}</div>
         <div class="unit-name">${state.heroName}</div>
         <div class="hp-bar-wrap ${combat.block > 0 ? 'has-block' : ''}">
@@ -2188,7 +2284,7 @@ function renderCombat(v = document.getElementById('main-view')) {
       <div style="display:flex;align-items:center;gap:8px">
         <div class="energy-orb">
           <div class="e-num">${combat.energy}/${combat.maxEnergy}</div>
-          <div class="e-lbl">Energy</div>
+          <div class="e-lbl">+${combat.energyPerTurn}/turn</div>
         </div>
         <button class="pile-btn" id="btn-draw-pile"><span>Draw</span><span class="p-cnt">${combat.draw.length}</span></button>
         <button class="pile-btn" id="btn-discard-pile"><span>Discard</span><span class="p-cnt">${combat.discard.length}</span></button>
@@ -2566,6 +2662,29 @@ function renderEndScreen(v, victory) {
   });
 }
 
+
+function openDiscoverModal(poolType = 'menu') {
+  const pool = Object.values(CARDS).filter(c => {
+    if (c.rarity === 'Starter' || c.type === 'Status' || c.hero === 'token') return false;
+    if (poolType === 'drink') return c.name.toLowerCase().includes('latte') || c.name.toLowerCase().includes('brew') || c.name.toLowerCase().includes('frap') || c.name.toLowerCase().includes('tea') || c.name.toLowerCase().includes('drink') || c.name.toLowerCase().includes('refresher');
+    return true;
+  });
+  const picks = shuffle(pool).slice(0, 3).map(c => makeCard(c.id, false));
+  openModal('Discover — Pick 1 Card to Add to Hand', `<div class="cards-row">${picks.map((c, i) => `<div data-disc="${i}" style="cursor:pointer">${renderCardHTML(c)}</div>`).join('')}</div>`);
+  document.querySelectorAll('[data-disc]').forEach(el => {
+    el.addEventListener('click', () => {
+      const card = picks[Number(el.dataset.disc)];
+      if (combat && combat.hand.length < 10) {
+        combat.hand.push(card);
+        toast(`Discovered ${CARDS[card.id].name}!`);
+        Sound.play('card');
+      }
+      closeModal();
+      renderCombat();
+    });
+  });
+}
+
 function showCardListModal(title, list) {
   if (!list || !list.length) {
     openModal(title, `<p style="color:var(--sb-muted)">Empty.</p>`);
@@ -2598,7 +2717,21 @@ document.getElementById('btn-menu').addEventListener('click', () => {
   </div>`);
   document.getElementById('m-resume').addEventListener('click', closeModal);
   document.getElementById('m-save-exit').addEventListener('click', () => { saveRun(); closeModal(); state = null; updateHUD(); FX.init();
-  renderTitle(document.getElementById('main-view')); });
+  renderTitle(document.getElementById('main-view'));
+  const pre = document.getElementById('asset-preloader');
+  const lbl = document.getElementById('preloader-label');
+  const fill = document.getElementById('preloader-fill');
+  if (typeof preloadAllArt === 'function') {
+    preloadAllArt(
+      (done, total) => {
+        if (lbl) lbl.textContent = `Brewing Assets... ${done}/${total}`;
+        if (fill) fill.style.width = `${Math.round((done / total) * 100)}%`;
+      },
+      () => { if (pre) pre.classList.add('done'); }
+    );
+  } else if (pre) {
+    pre.classList.add('done');
+  } });
   document.getElementById('m-abandon').addEventListener('click', () => { clearSave(); closeModal(); state = null; updateHUD(); renderTitle(document.getElementById('main-view')); });
 });
 

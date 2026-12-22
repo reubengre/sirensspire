@@ -14,10 +14,14 @@ const ART_PATHS = {
   damien: 'assets/heroes/damien.jpg',
   shon: 'assets/heroes/shon.jpg',
   gwen: 'assets/heroes/gwen.jpg',
-  dewy: 'assets/heroes/dewy.jpg',
+  duy: 'assets/heroes/duy.jpg',
   joel: 'assets/npc/joel.jpg',
   frap: 'assets/cards/caramel_frappuccino.jpg',
-  panini: 'assets/cards/chicken_caprese_panini.jpg'
+  panini: 'assets/cards/chicken_caprese_panini.jpg',
+  matcha: 'assets/cards/iced_matcha.jpg',
+  blade: 'assets/cards/espresso_blade.jpg',
+  croissant: 'assets/cards/croissant_storm.jpg',
+  nitroShield: 'assets/cards/nitro_shield.jpg'
 };
 
 /* Crisp inline SVG icons (zero emojis) */
@@ -72,49 +76,103 @@ const FANTASY_ART = {
     const id = (cardId || '').toLowerCase();
     const nm = (name || '').toLowerCase();
 
-    // Frappuccinos / Iced / Frost / Refreshers -> Caramel Frappuccino art with color grades
-    if (nm.includes('matcha')) return { src: ART_PATHS.frap, filter: 'hue-rotate(85deg) saturate(1.25)', pos: 'center 42%', tint: 'rgba(0,168,107,0.22)' };
-    if (nm.includes('strawberry') || nm.includes('pink')) return { src: ART_PATHS.frap, filter: 'hue-rotate(-48deg) saturate(1.3)', pos: 'center 42%', tint: 'rgba(232,67,147,0.22)' };
-    if (nm.includes('lavender')) return { src: ART_PATHS.frap, filter: 'hue-rotate(215deg) saturate(1.15)', pos: 'center 42%', tint: 'rgba(155,89,182,0.25)' };
-    if (nm.includes('dragon') || nm.includes('pineapple') || nm.includes('paradise')) return { src: ART_PATHS.frap, filter: 'hue-rotate(-25deg) saturate(1.35) brightness(1.06)', pos: 'center 40%', tint: 'rgba(231,76,60,0.2)' };
-    if (id.includes('frost') || id.includes('ice') || id.includes('glacial') || id.includes('chilled')) return { src: ART_PATHS.frap, filter: 'hue-rotate(155deg) saturate(1.15) brightness(1.04)', pos: 'center 42%', tint: 'rgba(52,152,219,0.25)' };
-    if (nm.includes('frap') || id.includes('cold_brew') || id.includes('nitro') || id.includes('blender') || id.includes('shaken')) {
-      return { src: ART_PATHS.frap, filter: 'saturate(1.15) contrast(1.06)', pos: 'center 44%', tint: 'rgba(203,162,88,0.16)' };
+    // 1. Iced Matcha / Frost / Herbal / Alchemist / Refresher
+    if (nm.includes('matcha') || nm.includes('green') || nm.includes('chai') || nm.includes('mint')) {
+      return { src: ART_PATHS.matcha, filter: 'saturate(1.18) contrast(1.06)', pos: 'center 44%', tint: 'rgba(0,168,107,0.18)' };
+    }
+    if (id.includes('frost') || id.includes('ice') || id.includes('glacial') || id.includes('chilled') || nm.includes('lavender') || nm.includes('strawberry') || nm.includes('pink')) {
+      const f = nm.includes('strawberry') || nm.includes('pink') ? 'hue-rotate(-135deg) saturate(1.3)'
+              : nm.includes('lavender') ? 'hue-rotate(140deg) saturate(1.2)'
+              : 'hue-rotate(70deg) saturate(1.15) brightness(1.05)';
+      return { src: ART_PATHS.matcha, filter: f, pos: 'center 44%', tint: 'rgba(52,152,219,0.2)' };
     }
 
-    // Paninis / Sandwiches / Bakery / Food -> Chicken Caprese Panini art with warm grades
-    if (nm.includes('cake pop') || nm.includes('crumb') || nm.includes('sprinkle') || nm.includes('bake')) {
-      return { src: ART_PATHS.dewy, filter: 'saturate(1.15) contrast(1.06)', pos: 'center 42%', tint: 'rgba(241,196,15,0.16)' };
-    }
-    if (nm.includes('panini') || nm.includes('bacon') || nm.includes('egg') || nm.includes('wrap') || nm.includes('sausage') || nm.includes('turkey') || nm.includes('danish') || nm.includes('muffin') || nm.includes('croissant') || nm.includes('loaf') || nm.includes('lemon')) {
-      return { src: ART_PATHS.panini, filter: nm.includes('lemon') ? 'hue-rotate(18deg) brightness(1.08)' : 'saturate(1.12) contrast(1.06)', pos: 'center 55%', tint: 'rgba(203,162,88,0.12)' };
+    // 2. Fiery Espresso Blade / High-Damage Attacks / Combos / Lifesteal
+    if (id.includes('excalibur') || id.includes('cataclysm') || id.includes('espresso') || id.includes('ristretto') || id.includes('doppio') || id.includes('cortado') || id.includes('pull') || id.includes('quad') || id.includes('turbo') || id.includes('macchiato') || id.includes('strike') || id.includes('roaster')) {
+      const f = id.includes('cataclysm') ? 'hue-rotate(-18deg) saturate(1.4) contrast(1.14)'
+              : id.includes('excalibur') ? 'brightness(1.1) saturate(1.25)'
+              : 'saturate(1.14) contrast(1.06)';
+      return { src: ART_PATHS.blade, filter: f, pos: 'center 45%', tint: 'rgba(217,119,6,0.16)' };
     }
 
-    // Hero-themed skill/attack/power art
-    if (id.includes('foam') || id.includes('wall') || id.includes('bastion') || id.includes('barricade') || id.includes('apron') || id.includes('tamp') || id.includes('thermos') || id.includes('iron') || id.includes('tumbler') || id.includes('defend')) {
-      return { src: ART_PATHS.shon, filter: 'contrast(1.06) saturate(1.1)', pos: 'center 25%', tint: 'rgba(47,122,192,0.18)' };
+    // 3. Croissant Storm / Bakery / Multi-hit / Exhaust / Discover / Summon
+    if (nm.includes('croissant') || nm.includes('storm') || nm.includes('cake') || nm.includes('crumb') || nm.includes('sprinkle') || nm.includes('bake') || nm.includes('sugar') || nm.includes('discover') || nm.includes('tasting') || nm.includes('mystery') || nm.includes('dozens') || nm.includes('cinnamon') || nm.includes('glazed') || nm.includes('liquidation') || nm.includes('sentinel') || nm.includes('barista')) {
+      const f = nm.includes('cake') ? 'hue-rotate(-25deg) saturate(1.25)'
+              : nm.includes('storm') ? 'saturate(1.28) contrast(1.1)'
+              : 'saturate(1.12) contrast(1.06)';
+      return { src: ART_PATHS.croissant, filter: f, pos: 'center 50%', tint: 'rgba(203,162,88,0.14)' };
     }
-    if (id.includes('scald') || id.includes('steam') || id.includes('boiling') || id.includes('syrup') || id.includes('shaker') || id.includes('elixir') || id.includes('chai') || id.includes('alchemist')) {
-      return { src: ART_PATHS.gwen, filter: 'saturate(1.15) contrast(1.06)', pos: 'center 24%', tint: 'rgba(0,168,107,0.18)' };
+
+    // 4. Nitro Shield / Block / Divine Shield / Foam / Secret / Fortress
+    if (type === 'Skill' && (nm.includes('shield') || nm.includes('nitro') || nm.includes('foam') || nm.includes('guard') || nm.includes('block') || nm.includes('wall') || nm.includes('bastion') || nm.includes('barricade') || nm.includes('sanctuary') || nm.includes('fortress') || nm.includes('secret') || nm.includes('defend') || nm.includes('oatmilk') || nm.includes('tamp') || nm.includes('blessing'))) {
+      const f = nm.includes('secret') ? 'hue-rotate(65deg) saturate(1.28) contrast(1.1)'
+              : nm.includes('divine') || nm.includes('sanctuary') ? 'brightness(1.12) saturate(1.2)'
+              : 'saturate(1.15) contrast(1.06)';
+      return { src: ART_PATHS.nitroShield, filter: f, pos: 'center 50%', tint: 'rgba(47,122,192,0.18)' };
     }
-    if (type === 'Power') {
-      return { src: ART_PATHS.bg4, filter: 'saturate(1.25) contrast(1.1)', pos: 'center 50%', tint: 'rgba(124,77,255,0.28)' };
+
+    // 5. Paninis & Sandwiches & Savory Bakery
+    if (nm.includes('panini') || nm.includes('bacon') || nm.includes('egg') || nm.includes('wrap') || nm.includes('sausage') || nm.includes('turkey') || nm.includes('danish') || nm.includes('muffin') || nm.includes('loaf') || nm.includes('lemon')) {
+      return { src: ART_PATHS.panini, filter: nm.includes('lemon') ? 'hue-rotate(20deg) brightness(1.08)' : 'saturate(1.14) contrast(1.06)', pos: 'center 55%', tint: 'rgba(203,162,88,0.14)' };
     }
-    if (type === 'Status') {
-      return { src: ART_PATHS.bg3, filter: 'grayscale(0.75) brightness(0.72) contrast(1.15)', pos: 'center 50%', tint: 'rgba(44,62,80,0.45)' };
+
+    // 6. Frappuccinos / Cold Brew / Refreshers / Syrups
+    if (nm.includes('frap') || nm.includes('refresher') || nm.includes('dragon') || nm.includes('pineapple') || nm.includes('paradise') || id.includes('cold_brew') || id.includes('blender') || id.includes('shaken') || nm.includes('caramel') || nm.includes('mocha') || nm.includes('java') || nm.includes('vanilla')) {
+      const f = nm.includes('mocha') || nm.includes('java') ? 'brightness(0.88) contrast(1.16) saturate(1.12)'
+              : nm.includes('dragon') || nm.includes('pineapple') ? 'hue-rotate(-22deg) saturate(1.3)'
+              : 'saturate(1.16) contrast(1.06)';
+      return { src: ART_PATHS.frap, filter: f, pos: 'center 42%', tint: 'rgba(203,162,88,0.16)' };
     }
-    if (type === 'Attack') {
-      return { src: ART_PATHS.damien, filter: 'contrast(1.08) saturate(1.15)', pos: 'center 20%', tint: 'rgba(192,57,43,0.18)' };
-    }
-    return { src: ART_PATHS.joel, filter: 'saturate(1.08) brightness(0.98)', pos: 'center 22%', tint: 'rgba(0,112,74,0.18)' };
+
+    // Fallback variety by type
+    if (type === 'Power') return { src: ART_PATHS.nitroShield, filter: 'hue-rotate(75deg) saturate(1.3)', pos: 'center 50%', tint: 'rgba(124,77,255,0.24)' };
+    if (type === 'Status') return { src: ART_PATHS.bg3, filter: 'grayscale(0.8) brightness(0.7)', pos: 'center 50%', tint: 'rgba(44,62,80,0.45)' };
+    if (type === 'Attack') return { src: ART_PATHS.blade, filter: 'saturate(1.15)', pos: 'center 45%', tint: 'rgba(192,57,43,0.16)' };
+    return { src: ART_PATHS.frap, filter: 'saturate(1.08)', pos: 'center 42%', tint: 'rgba(0,112,74,0.16)' };
   },
 
   cardIllustration(cardId, icon, type, name) {
     const spec = this.cardArtSpec(cardId, type, name);
     return `<div class="card-art-img-wrap">
-      <img src="${spec.src}" alt="${name || type}" loading="lazy" style="object-position:${spec.pos};filter:${spec.filter};" />
+      <img src="${spec.src}" alt="${name || type}" loading="eager" decoding="sync" style="object-position:${spec.pos};filter:${spec.filter};" />
       <div class="card-art-tint" style="background:linear-gradient(180deg, transparent 35%, ${spec.tint} 100%)"></div>
       <div class="card-art-vignette"></div>
     </div>`;
   }
 };
+
+/* In-memory preloaded & decoded image cache for zero pop-in */
+const _ART_CACHE = {};
+function preloadAllArt(onProgress, onDone) {
+  const urls = Object.values(ART_PATHS);
+  const total = urls.length;
+  let loaded = 0;
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    if (onDone) onDone();
+  };
+  const safetyTimer = setTimeout(finish, 4500);
+  if (!total) { clearTimeout(safetyTimer); finish(); return; }
+  urls.forEach(src => {
+    const img = new Image();
+    img.decoding = 'sync';
+    img.loading = 'eager';
+    const doneOne = () => {
+      loaded++;
+      if (onProgress) onProgress(loaded, total);
+      if (loaded >= total) { clearTimeout(safetyTimer); finish(); }
+    };
+    img.onload = () => {
+      if (img.decode) {
+        img.decode().catch(() => {}).finally(doneOne);
+      } else {
+        doneOne();
+      }
+    };
+    img.onerror = doneOne;
+    img.src = src;
+    _ART_CACHE[src] = img;
+  });
+}
