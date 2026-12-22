@@ -2756,3 +2756,131 @@ html, body {
     font-size: 10px !important;
   }
 }
+
+/* === V11 FIX: ROCK-SOLID PIXEL LOCK (ZERO SHRINK/JUMP), TIGHT ENEMY TARGET RING, FLUSH FULLSCREEN === */
+body:has(.screen-combat) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+#app:has(.screen-combat) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  padding-top: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+#app:has(.screen-combat) #topbar {
+  padding-top: max(6px, env(safe-area-inset-top, 0px)) !important;
+  margin-top: 0 !important;
+}
+#app:has(.screen-combat) #main-view {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+.screen-combat {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) 58px 206px !important;
+  gap: 6px !important;
+  padding: 4px 8px max(6px, env(safe-area-inset-bottom, 4px)) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.combat-controls {
+  height: 58px !important;
+  min-height: 58px !important;
+  max-height: 58px !important;
+  flex: 0 0 58px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.hand-zone {
+  height: 206px !important;
+  min-height: 206px !important;
+  max-height: 206px !important;
+  flex: 0 0 206px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-end !important;
+  justify-content: safe center !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 10px 8px 6px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  contain: layout size;
+}
+.card, .card.unplayable, .card.playable {
+  width: 134px !important;
+  min-width: 124px !important;
+  height: 184px !important;
+  min-height: 184px !important;
+  max-height: 184px !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+}
+.card.unplayable {
+  opacity: 0.68 !important;
+  filter: saturate(0.58) !important;
+  transform: none !important;
+}
+
+/* Tight portrait-framed target ring (NO giant stretched outer box!) */
+.combatant.enemy {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 2px 3px 0 !important;
+  justify-content: flex-end !important;
+  align-self: flex-end !important;
+  height: auto !important;
+}
+.combatant.enemy.targeted {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.combatant.enemy.targeted .combatant-art img.unit-portrait {
+  border-color: #ffe082 !important;
+  border-width: 3px !important;
+  box-shadow: 0 0 0 2px rgba(255, 224, 130, 0.55), 0 0 22px rgba(239, 208, 138, 0.9), 0 10px 22px rgba(0, 0, 0, 0.78) !important;
+}
+.combatant.enemy.targeted::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 34px;
+  height: 10px;
+  background: radial-gradient(ellipse at center, rgba(239,208,138,0.55) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+.combatant.enemy .combatant-art,
+.combatant.player .combatant-art {
+  flex-shrink: 0 !important;
+}
+.combatant .unit-name {
+  height: 15px !important;
+  min-height: 15px !important;
+  max-height: 15px !important;
+  line-height: 15px !important;
+}
+.combatant .hp-bar-wrap {
+  flex-shrink: 0 !important;
+}
