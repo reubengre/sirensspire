@@ -2050,8 +2050,14 @@ body, button, input { font-family: var(--font-body); }
 #app:has(#topbar:not(.active)) #main-view {
   grid-row: 1 / -1 !important;
   height: 100dvh !important;
-  min-height: 100dvh !important;
+  min-height: 0 !important;
   max-height: 100dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+#main-view:has(.screen-title),
+#main-view:has(.screen-combat) {
   overflow: hidden !important;
 }
 #main-view .title-hero-bg {
@@ -2121,4 +2127,162 @@ body, button, input { font-family: var(--font-body); }
   .title-bottom-dock {
     gap: 9px;
   }
+}
+
+/* === V7 FIX: SCROLLABLE HERO SELECT & FULL COMPENDIUM === */
+.screen-select {
+  width: 100%;
+  min-height: max-content;
+  padding: max(20px, env(safe-area-inset-top, 12px) + 12px) 14px max(40px, env(safe-area-inset-bottom, 16px) + 28px) !important;
+  box-sizing: border-box;
+  overflow: visible !important;
+}
+.modal-backdrop {
+  z-index: 200 !important;
+}
+.modal-box {
+  max-width: 960px !important;
+  max-height: 90dvh !important;
+  width: 100% !important;
+}
+.modal-body {
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.comp-summary-bar {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  color: #e8f5ee;
+  background: rgba(0,0,0,0.28);
+  border: 1px solid rgba(203,162,88,0.28);
+  border-radius: 10px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.comp-sum-owned { color: #58d68d; font-weight: 700; }
+.comp-sum-locked { color: #b8c4c0; font-weight: 700; }
+.comp-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.22);
+  border: 1px solid rgba(203,162,88,0.25);
+  border-radius: 12px;
+}
+.comp-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.comp-flbl {
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--sb-gold-bright);
+  min-width: 48px;
+  font-weight: 700;
+}
+.comp-chip {
+  background: rgba(255,255,255,0.07);
+  color: #e4ede8;
+  border: 1px solid rgba(203,162,88,0.32);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.comp-chip.active {
+  background: linear-gradient(180deg, #0b8a5b, #005b3c);
+  border-color: #efd08a;
+  color: #fff;
+}
+.comp-up-toggle {
+  margin-left: auto;
+  border-color: rgba(239,208,138,0.65);
+  color: #efd08a;
+}
+.comp-up-toggle.active {
+  background: linear-gradient(180deg, #c99738, #8f6215);
+  color: #111;
+}
+.comp-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.comp-card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 6px 8px;
+  border-radius: 13px;
+  background: rgba(0,0,0,0.28);
+  border: 1px solid rgba(203,162,88,0.22);
+}
+.comp-card-slot.is-unowned {
+  border-color: rgba(160,175,170,0.2);
+}
+.comp-card-slot.is-unowned .comp-card-preview {
+  filter: grayscale(0.55) brightness(0.88);
+}
+.comp-card-preview {
+  pointer-events: none;
+  transform: none !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 152px !important;
+  min-width: 0 !important;
+}
+.comp-own-badge {
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.comp-own-badge.owned {
+  background: rgba(46, 204, 113, 0.22);
+  border: 1px solid rgba(88, 214, 141, 0.65);
+  color: #7dcea0;
+}
+.comp-own-badge.locked {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(190, 200, 195, 0.35);
+  color: #bfc9c4;
+}
+.comp-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+.comp-pool-tag, .comp-rarity-tag, .comp-kw-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+}
+.comp-pool-tag { background: rgba(0,112,74,0.35); color: #d5f5e3; }
+.comp-rarity-tag { background: rgba(203,162,88,0.22); color: #efd08a; }
+.comp-kw-tag { background: rgba(93,173,226,0.22); color: #aed6f1; }
+.comp-empty { text-align: center; color: #b8c4c0; padding: 28px 12px; grid-column: 1 / -1; }
+@media (max-width: 520px) {
+  .comp-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .comp-card-slot { padding: 6px 4px 7px; }
+  .comp-chip { padding: 4px 8px; font-size: 10.5px; }
 }

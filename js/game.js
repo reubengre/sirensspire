@@ -766,14 +766,36 @@ const JOEL_LINES = [
 const SAVE_KEY = 'siren_spire_save_v1';
 const META_KEY = 'siren_spire_meta_v1';
 
-let meta = { maxShift: 0, wins: 0, runs: 0, history: [] };
+let meta = { maxShift: 0, wins: 0, runs: 0, history: [], ownedCards: [] };
 try {
   const raw = localStorage.getItem(META_KEY);
   if (raw) meta = Object.assign(meta, JSON.parse(raw));
 } catch (e) {}
+if (!Array.isArray(meta.ownedCards) || meta.ownedCards.length === 0) {
+  const seed = new Set();
+  if (typeof HEROES !== 'undefined') {
+    HEROES.forEach(h => (h.starter || []).forEach(id => seed.add(id)));
+  }
+  meta.ownedCards = Array.from(seed);
+}
 
 function saveMeta() {
   try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {}
+}
+
+function recordOwnedCard(cardId) {
+  if (!cardId || !CARDS[cardId]) return;
+  if (!Array.isArray(meta.ownedCards)) meta.ownedCards = [];
+  if (!meta.ownedCards.includes(cardId)) {
+    meta.ownedCards.push(cardId);
+    saveMeta();
+  }
+}
+
+function isCardOwned(cardId) {
+  if (Array.isArray(meta.ownedCards) && meta.ownedCards.includes(cardId)) return true;
+  if (state && Array.isArray(state.deck) && state.deck.some(c => c.id === cardId)) return true;
+  return false;
 }
 
 let state = null; // Current run state
@@ -945,7 +967,7 @@ function changeHp(delta) {
   }
 }
 function addCardToDeck(cardId, upgraded = false) {
-  state.deck.push(makeCard(cardId, upgraded));
+  state.deck.push(makeCard(cardId, upgraded)); recordOwnedCard(cardId);
   updateHUD();
 }
 function upgradeRandomCard() {
@@ -1925,10 +1947,11 @@ function updateHUD() {
 
 function renderCardHTML(cardObj, extraClass = '') {
   const c = getCardData(cardObj);
-  const canAfford = !combat || state.screen !== 'combat' || (!c.unplayable && c.effCost >= 0 && c.effCost <= combat.energy);
+  const inCombat = !!(state && state.screen === 'combat');
+  const canAfford = !combat || !inCombat || (!c.unplayable && c.effCost >= 0 && c.effCost <= combat.energy);
   const costText = c.effCost < 0 ? 'X' : c.effCost;
   const costCls = c.costOverride !== undefined && c.costOverride < c.cost ? 'reduced' : (c.unplayable ? 'unplayable-cost' : '');
-  const stateCls = state.screen === 'combat' && !extraClass ? (canAfford ? 'playable' : 'unplayable') : '';
+  const stateCls = inCombat && !extraClass ? (canAfford ? 'playable' : 'unplayable') : '';
   return `<div class="card type-${c.type} rarity-${c.rarity} ${c.upgraded ? 'upgraded' : ''} ${stateCls} ${extraClass}">
     <div class="card-cost ${costCls}">${costText}</div>
     <div class="card-name">${c.displayName}</div>
@@ -2048,26 +2071,147 @@ function renderTitle(v) {
   });
 }
 
+function detectCardKeywords(c, descText) {
+  const kws = [];
+  const d = (descText || '').toLowerCase();
+  if (d.includes('battlecry')) kws.push('Battlecry');
+  if (d.includes('combo')) kws.push('Combo');
+  if (d.includes('discover')) kws.push('Discover');
+  if (d.includes('divine shield')) kws.push('Divine Shield');
+  if (d.includes('secret')) kws.push('Secret');
+  if (d.includes('lifesteal')) kws.push('Lifesteal');
+  if (d.includes('summon') || d.includes('taunt')) kws.push('Summon / Taunt');
+  if (c.exhaust || d.includes('exhaust')) kws.push('Exhaust');
+  if (c.retain || d.includes('retain')) kws.push('Retain');
+  return kws;
+}
+
+function getCardPoolLabel(c) {
+  const h = c.hero || 'shared';
+  if (h === 'damien') return 'Damien';
+  if (h === 'shon') return 'Shon';
+  if (h === 'gwen') return 'Gwen';
+  if (h === 'duy') return 'Duy';
+  if (h === 'basic') return 'Starter';
+  if (h === 'token') return 'Token';
+  if (c.type === 'Status') return 'Status';
+  return 'Shared Menu';
+}
+
 function openCompendiumModal(tab = 'cards') {
+  const filters = {
+    own: 'all',    // all | owned | unowned
+    hero: 'all',   // all | damien | shon | gwen | duy | shared
+    cost: 'all',   // all | 0 | 1 | 2 | 3 | 4 | 5
+    type: 'all',   // all | Attack | Skill | Power | Status
+    upgraded: false
+  };
+
   const renderTab = t => {
+    const allCards = Object.values(CARDS);
+    const totalOwned = allCards.filter(c => isCardOwned(c.id)).length;
+    const totalUnowned = allCards.length - totalOwned;
     let body = '';
+
     if (t === 'cards') {
-      const list = Object.values(CARDS).filter(c => c.hero !== 'token');
-      body = `<div class="cards-row">${list.map(c => renderCardHTML(makeCard(c.id, false))).join('')}</div>`;
+      const filtered = allCards.filter(c => {
+        const owned = isCardOwned(c.id);
+        if (filters.own === 'owned' && !owned) return false;
+        if (filters.own === 'unowned' && owned) return false;
+        const pool = (c.hero || 'shared').toLowerCase();
+        if (filters.hero !== 'all') {
+          if (filters.hero === 'shared') {
+            if (['damien', 'shon', 'gwen', 'duy'].includes(pool)) return false;
+          } else if (pool !== filters.hero) return false;
+        }
+        const costVal = c.cost;
+        if (filters.cost !== 'all') {
+          if (String(costVal) !== String(filters.cost)) return false;
+        }
+        if (filters.type !== 'all' && c.type !== filters.type) return false;
+        return true;
+      });
+
+      const cardsHtml = filtered.length
+        ? filtered.map(c => {
+            const owned = isCardOwned(c.id);
+            const cardObj = makeCard(c.id, filters.upgraded && !!c.up);
+            const data = getCardData(cardObj);
+            const desc = data.desc(data);
+            const kws = detectCardKeywords(data, desc);
+            const poolLbl = getCardPoolLabel(c);
+            return `<div class="comp-card-slot ${owned ? 'is-owned' : 'is-unowned'}">
+              <div class="comp-own-badge ${owned ? 'owned' : 'locked'}">${owned ? 'OWNED' : 'NOT OWNED'}</div>
+              ${renderCardHTML(cardObj, 'comp-card-preview')}
+              <div class="comp-card-meta">
+                <span class="comp-pool-tag">${poolLbl}</span>
+                <span class="comp-rarity-tag">${c.rarity || 'Common'}</span>
+                ${kws.map(k => `<span class="comp-kw-tag">${k}</span>`).join('')}
+              </div>
+            </div>`;
+          }).join('')
+        : `<p class="comp-empty">No cards match the selected filters.</p>`;
+
+      body = `
+        <div class="comp-summary-bar">
+          Showing <strong>${filtered.length}</strong> of <strong>${allCards.length}</strong> Cards
+          · <span class="comp-sum-owned">${totalOwned} Owned</span>
+          · <span class="comp-sum-locked">${totalUnowned} Not Owned</span>
+        </div>
+        <div class="comp-filter-panel">
+          <div class="comp-filter-row">
+            <span class="comp-flbl">Status</span>
+            ${[['all','All'],['owned','Owned'],['unowned','Not Owned']].map(([v,lbl]) =>
+              `<button class="comp-chip ${filters.own===v?'active':''}" data-fown="${v}">${lbl}</button>`
+            ).join('')}
+            <button class="comp-chip comp-up-toggle ${filters.upgraded?'active':''}" id="comp-up-btn">+ Upgraded</button>
+          </div>
+          <div class="comp-filter-row">
+            <span class="comp-flbl">Hero</span>
+            ${[['all','All'],['damien','Damien'],['shon','Shon'],['gwen','Gwen'],['duy','Duy'],['shared','Shared Menu']].map(([v,lbl]) =>
+              `<button class="comp-chip ${filters.hero===v?'active':''}" data-fhero="${v}">${lbl}</button>`
+            ).join('')}
+          </div>
+          <div class="comp-filter-row">
+            <span class="comp-flbl">Cost</span>
+            ${['all','0','1','2','3','4','5'].map(v =>
+              `<button class="comp-chip ${filters.cost===v?'active':''}" data-fcost="${v}">${v==='all'?'All':v}</button>`
+            ).join('')}
+          </div>
+          <div class="comp-filter-row">
+            <span class="comp-flbl">Type</span>
+            ${[['all','All'],['Attack','Attack'],['Skill','Skill'],['Power','Power'],['Status','Status']].map(([v,lbl]) =>
+              `<button class="comp-chip ${filters.type===v?'active':''}" data-ftype="${v}">${lbl}</button>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="comp-cards-grid">${cardsHtml}</div>
+      `;
     } else if (t === 'relics') {
       body = `<div class="comp-grid">${Object.values(RELICS).map(r => `<div class="comp-item"><strong>${r.icon} ${r.name}</strong> <span style="opacity:0.7;font-size:11px">(${r.rarity})</span><br>${r.desc}</div>`).join('')}</div>`;
     } else {
       body = `<div class="comp-grid">${Object.values(POTIONS).map(p => `<div class="comp-item"><strong>${p.icon} ${p.name}</strong><br>${p.desc}</div>`).join('')}</div>`;
     }
+
     openModal('Card, Relic & Drink Compendium', `
       <div class="comp-tabs">
-        <button class="comp-tab ${t === 'cards' ? 'active' : ''}" data-ct="cards">Cards (${Object.keys(CARDS).length - 1})</button>
+        <button class="comp-tab ${t === 'cards' ? 'active' : ''}" data-ct="cards">Cards (${allCards.length})</button>
         <button class="comp-tab ${t === 'relics' ? 'active' : ''}" data-ct="relics">Relics (${Object.keys(RELICS).length})</button>
         <button class="comp-tab ${t === 'potions' ? 'active' : ''}" data-ct="potions">Drinks (${Object.keys(POTIONS).length})</button>
       </div>
       ${body}
     `);
+
+    const mb = document.getElementById('modal-body');
+    if (mb) mb.scrollTop = 0;
+
     document.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => renderTab(b.dataset.ct)));
+    document.querySelectorAll('[data-fown]').forEach(b => b.addEventListener('click', () => { filters.own = b.dataset.fown; renderTab('cards'); }));
+    document.querySelectorAll('[data-fhero]').forEach(b => b.addEventListener('click', () => { filters.hero = b.dataset.fhero; renderTab('cards'); }));
+    document.querySelectorAll('[data-fcost]').forEach(b => b.addEventListener('click', () => { filters.cost = b.dataset.fcost; renderTab('cards'); }));
+    document.querySelectorAll('[data-ftype]').forEach(b => b.addEventListener('click', () => { filters.type = b.dataset.ftype; renderTab('cards'); }));
+    const upBtn = document.getElementById('comp-up-btn');
+    if (upBtn) upBtn.addEventListener('click', () => { filters.upgraded = !filters.upgraded; renderTab('cards'); });
   };
   renderTab(tab);
 }
@@ -2356,7 +2500,7 @@ function renderReward(v) {
   v.querySelectorAll('[data-rci]').forEach(el => {
     el.addEventListener('click', () => {
       const c = r.cards[Number(el.dataset.rci)];
-      state.deck.push(c);
+      state.deck.push(c); recordOwnedCard(c.id);
       r.cards = [];
       Sound.play('card');
       toast(`Added ${CARDS[c.id].name} to deck!`);
@@ -2526,7 +2670,7 @@ function renderShop(v) {
     el.addEventListener('click', () => {
       const it = sh.cards[Number(el.dataset.sci)];
       if (it.sold || state.stars < it.price) { toast('Not enough Stars!'); return; }
-      state.stars -= it.price; it.sold = true; state.deck.push(it.card);
+      state.stars -= it.price; it.sold = true; state.deck.push(it.card); recordOwnedCard(it.card.id);
       sh.line = "Pleasure doing business with you!";
       Sound.play('coin'); saveRun(); renderShop(v);
     });
