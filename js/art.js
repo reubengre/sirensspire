@@ -7,6 +7,8 @@ const ART_PATHS = {
   bg2: 'assets/bg/act2_cathedral.jpg',
   bg3: 'assets/bg/act3_vault.jpg',
   bg4: 'assets/bg/act4_citadel.jpg',
+  titleDesktop: 'assets/bg/title_desktop.jpg',
+  titleMobile: 'assets/bg/title_mobile.jpg',
   baron: 'assets/boss/baron_malfeasance.jpg',
   karen: 'assets/boss/karen_sovereign.jpg',
   machine: 'assets/boss/la_marzocco.jpg',
@@ -69,7 +71,8 @@ const ICO = {
 /* Maps card IDs/types to real generated artwork + distinct fantasy color-grade filter */
 const FANTASY_ART = {
   titleBackdrop() {
-    return `<img src="${ART_PATHS.bg2}" alt="Coffeehouse Cathedral" class="title-bg-img" />`;
+    return `<img src="${ART_PATHS.titleDesktop}" alt="Siren's Spire" class="title-bg-img title-bg-desktop" loading="eager" decoding="sync" />
+      <img src="${ART_PATHS.titleMobile}" alt="Siren's Spire" class="title-bg-img title-bg-mobile" loading="eager" decoding="sync" />`;
   },
 
   cardArtSpec(cardId, type, name) {

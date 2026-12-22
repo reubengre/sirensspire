@@ -1895,3 +1895,153 @@ html, body {
   background: linear-gradient(90deg, #00704a, #38b27a, #efd08a);
   transition: width 0.16s ease;
 }
+
+
+/* === V5 FANTASY TYPOGRAPHY & GRAPHICAL TITLE PAGE === */
+:root {
+  --font-display: 'Cinzel Decorative', 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-body: 'Crimson Pro', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Crimson Pro', Georgia, serif;
+}
+body, button, input { font-family: var(--font-body); }
+.card-desc, .event-text, .joel-bubble, .hero-desc, .modal-body p { font-family: var(--font-body); font-size: 11.4px; }
+.event-text, .modal-body p { font-size: 15.5px; }
+.btn-primary, .btn-gold, .btn-secondary, .btn-ghost-gold, .hud-btn, .end-turn-btn, .card-name, .hero-name, .panel-header h2, .section-heading, .act-banner h2 {
+  font-family: var(--font-serif);
+}
+.title-h1, .phase-banner, .preloader-title {
+  font-family: var(--font-display) !important;
+}
+
+.preloader-skip {
+  margin-top: 14px;
+  background: rgba(255,255,255,0.08);
+  color: #efd08a;
+  border: 1px solid rgba(203,162,88,0.45);
+  border-radius: 999px;
+  padding: 5px 16px;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+/* Full-bleed Title Key Art switching desktop vs mobile */
+.title-bg-desktop { display: block; }
+.title-bg-mobile { display: none; }
+@media (max-width: 720px), (orientation: portrait) {
+  .title-bg-desktop { display: none; }
+  .title-bg-mobile { display: block; }
+}
+.title-bg-img {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.84) saturate(1.08);
+  animation: kenBurns 24s ease-in-out infinite alternate;
+}
+.title-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(6,18,14,0.62) 0%, rgba(6,18,14,0.12) 34%, rgba(6,18,14,0.18) 58%, rgba(5,14,11,0.88) 100%),
+    radial-gradient(circle at 50% 42%, transparent 32%, rgba(4,12,9,0.58) 100%);
+}
+.screen-title.graphical-title {
+  position: relative;
+  z-index: 5;
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(22px, 5vh, 52px) 16px clamp(18px, 4vh, 36px);
+  text-align: center;
+}
+.title-crest-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.title-gold-bevel {
+  font-size: clamp(32px, 7.2vw, 68px);
+  margin: 0;
+  letter-spacing: 2px;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fff6d1 0%, #efd08a 42%, #c99738 78%, #8f6215 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 5px 18px rgba(0,0,0,0.92)) drop-shadow(0 0 22px rgba(0,168,107,0.45));
+}
+.title-sub-fantasy {
+  font-family: var(--font-serif);
+  font-size: clamp(11px, 2.2vw, 15px);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #e8f5ee;
+  text-shadow: 0 2px 10px #000, 0 0 14px rgba(0,112,74,0.85);
+  margin-top: 2px;
+}
+.title-filigree {
+  width: min(360px, 72vw);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #efd08a, #00a86b, #efd08a, transparent);
+  box-shadow: 0 0 10px rgba(239,208,138,0.6);
+}
+.title-bottom-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+}
+.btn-ornate {
+  min-width: 170px;
+  padding: 13px 30px;
+  font-size: 15px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.65), 0 0 18px rgba(203,162,88,0.35);
+}
+.title-secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-ghost-gold {
+  background: rgba(8, 24, 19, 0.72);
+  backdrop-filter: blur(4px);
+  color: #f4e6c2;
+  border: 1.5px solid rgba(203,162,88,0.55);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+.btn-ghost-gold:hover { background: rgba(0, 112, 74, 0.75); border-color: #fff3d1; }
+.title-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.title-stats-strip {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: rgba(242,240,235,0.85);
+  text-shadow: 0 2px 6px #000;
+}

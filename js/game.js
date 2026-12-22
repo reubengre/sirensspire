@@ -1971,42 +1971,42 @@ function renderCurrentScreen() {
 function renderTitle(v) {
   const canCont = hasSave();
   v.innerHTML = `<div class="title-hero-bg">${FANTASY_ART.titleBackdrop()}</div>
-  <div class="screen-title">
-    <div class="title-card-panel">
-      <div class="title-hero-showcase">
-        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.damien}" alt="Damien" title="Damien — Espresso Striker"/></div>
-        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.shon}" alt="Shon" title="Shon — Cold Brew Tank"/></div>
-        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.gwen}" alt="Gwen" title="Gwen — Frappuccino Alchemist"/></div>
-        <div class="title-mini-hero"><img loading="eager" decoding="sync" src="${ART_PATHS.duy}" alt="Duy" title="Duy — Bakery Tactician"/></div>
-      </div>
-      <h1 class="title-h1">Siren's Spire</h1>
-      <div class="title-sub">A Starbucks Fantasy Deck-Building Roguelike</div>
-      <p style="max-width:520px;font-size:13.5px;color:#d6e5de;line-height:1.5;margin:0">
-        Ascend 4 enchanted Acts from the <strong>Morning Rush Drive-Thru</strong> to <strong>The Burnt Bean Citadel</strong>.
-        Master synergistic coffee cards, trade with <strong>Joel the Mystic Merchant</strong>, and dethrone <strong>Baron Corporate Malfeasance</strong>.
-      </p>
-      <div class="title-shift-pill">
-        <span>Shift Difficulty: <strong>${selectedShift}</strong></span>
-        <button class="hud-btn" id="t-shift-dec" ${selectedShift <= 0 ? 'disabled' : ''} style="padding:2px 8px">−</button>
-        <button class="hud-btn" id="t-shift-inc" ${selectedShift >= meta.maxShift ? 'disabled' : ''} style="padding:2px 8px">+</button>
-        <button class="hud-btn" id="t-audio-toggle" style="padding:2px 9px">${Sound.muted ? 'Muted' : 'Sound On'}</button>
-        <button class="hud-btn" id="t-fullscreen" style="padding:2px 9px">${document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen'}</button>
-      </div>
+  <div class="title-vignette"></div>
+  <div class="screen-title graphical-title">
+    <div class="title-crest-top">
+      <div class="title-filigree"></div>
+      <h1 class="title-h1 title-gold-bevel">Siren's Spire</h1>
+      <div class="title-sub title-sub-fantasy">A Fantasy Coffeehouse Deck-Builder</div>
+      <div class="title-filigree"></div>
+    </div>
+
+    <div class="title-bottom-dock">
       <div class="title-actions">
-        ${canCont ? `<button class="btn-gold" id="btn-continue">Continue Run</button>` : ''}
-        <button class="btn-primary" id="btn-new-run">New Campaign</button>
-        <button class="btn-secondary" id="btn-compendium">Compendium</button>
-        <button class="btn-secondary" id="btn-howto">How to Play</button>
-        <button class="btn-secondary" id="btn-stats">Run History</button>
+        ${canCont ? `<button class="btn-gold btn-ornate" id="btn-continue">Continue Run</button>` : ''}
+        <button class="btn-primary btn-ornate" id="btn-new-run">New Campaign</button>
       </div>
-      <div style="font-size:12px;color:var(--sb-muted);margin-top:4px">
-        Wins: ${meta.wins} · Campaigns: ${meta.runs} · Unlocked Shift: ${meta.maxShift} · ${Object.keys(CARDS).length} Cards · ${Object.keys(RELICS).length} Relics
+      <div class="title-secondary-row">
+        <button class="btn-ghost-gold" id="btn-compendium">Compendium</button>
+        <button class="btn-ghost-gold" id="btn-howto">How to Play</button>
+        <button class="btn-ghost-gold" id="btn-stats">Run History</button>
+      </div>
+      <div class="title-meta-row">
+        <span class="title-shift-pill">
+          <span>Shift ${selectedShift}</span>
+          <button class="hud-btn" id="t-shift-dec" ${selectedShift <= 0 ? 'disabled' : ''} style="padding:1px 7px">−</button>
+          <button class="hud-btn" id="t-shift-inc" ${selectedShift >= meta.maxShift ? 'disabled' : ''} style="padding:1px 7px">+</button>
+        </span>
+        <button class="hud-btn" id="t-audio-toggle">${Sound.muted ? 'Muted' : 'Sound On'}</button>
+        <button class="hud-btn" id="t-fullscreen">${document.fullscreenElement ? 'Exit Full' : 'Fullscreen'}</button>
+      </div>
+      <div class="title-stats-strip">
+        Wins: ${meta.wins} · Runs: ${meta.runs} · ${Object.keys(CARDS).length} Cards · ${Object.keys(RELICS).length} Relics
       </div>
     </div>
   </div>`;
 
-  // Ambient floating steam/ember particles on the Title Screen
-  FX.burst(window.innerWidth * 0.5, window.innerHeight * 0.65, '#efd08a', 14, 2.2);
+  // Ambient rising golden ember particles
+  FX.burst(window.innerWidth * 0.5, window.innerHeight * 0.72, '#efd08a', 18, 2.5);
 
   document.getElementById('t-shift-dec').addEventListener('click', () => { if (selectedShift > 0) { selectedShift--; renderTitle(v); } });
   document.getElementById('t-shift-inc').addEventListener('click', () => { if (selectedShift < meta.maxShift) { selectedShift++; renderTitle(v); } });
@@ -2028,13 +2028,12 @@ function renderTitle(v) {
   });
   document.getElementById('btn-compendium').addEventListener('click', () => openCompendiumModal('cards'));
   document.getElementById('btn-howto').addEventListener('click', () => {
-    openModal('How to Play — Siren\'s Spire', `<div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5;color:#e5efe9">
-      <p><strong>1. Stacking Energy (Max 6):</strong> You start with <strong>3 Energy</strong> and gain <strong>+3 every turn</strong> — unused Energy <strong>banks up to 6</strong> so you can play huge 4 & 5-cost finishers! Block resets at the start of your next turn unless retained by <em>Steamed Foam</em> or Shon's Tumbler.</p>
-      <p><strong>2. Watch Enemy Intents:</strong> Floating icons above enemies telegraph their next move (Attack, Multi-Attack, Block, Buff, Debuff). Click an enemy to target it before playing single-target cards.</p>
-      <p><strong>3. Espresso Charge & Combos:</strong> Filling all 5 Charge pips triggers <strong>Over-Extract!</strong> (auto-deals 10 damage to ALL enemies and grants +1 Energy). Playing 3+ cards in a turn activates <em>Combo</em> bonuses.</p>
-      <p><strong>4. Key Status Effects:</strong> <em>Roast</em> (+Attack dmg), <em>Precision</em> (+Block), <em>Caffeine Rush</em> (+Attack dmg & extra draw at 3+), <em>Scald</em> (DoT), <em>Frost</em> (-20% dmg & +3 dmg taken), <em>Uncaffeinated</em> (+50% dmg taken), <em>Decaf</em> (-25% dmg dealt).</p>
-      <p><strong>Hearthstone Keywords:</strong> <em>Battlecry</em> (instant effect), <em>Combo</em> (bonus if another card was played this turn), <em>Discover</em> (pick 1 of 3 cards to hand), <em>Divine Shield</em> (absorbs next hit completely), <em>Secret</em> (hidden trap that triggers on enemy attack), <em>Lifesteal</em> (heal equal to damage dealt), and <em>Summon / Taunt</em> (helper units that attack or absorb hits).</p>
-      <p><strong>5. Controls:</strong> Click cards to play, or use keyboard keys <strong>1–9</strong> to play cards and <strong>E</strong> to End Turn. Click the Drink slots in the top bar during combat to use potions. Your run auto-saves to your browser!</p>
+    openModal('How to Play — Siren\'s Spire', `<div style="display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.5;color:#e5efe9">
+      <p><strong>1. Stacking Energy (Max 6):</strong> You start with <strong>3 Energy</strong> and gain <strong>+3 every turn</strong> — unused Energy <strong>banks up to 6</strong> so you can unleash huge 4 & 5-cost finishers!</p>
+      <p><strong>2. Watch Enemy Intents:</strong> Floating tags above enemies telegraph their next move. Click an enemy to target it before playing single-target cards.</p>
+      <p><strong>3. Espresso Charge & Combos:</strong> Filling all 5 Charge pips triggers <strong>Over-Extract!</strong> (auto-deals 10 damage to ALL enemies and grants +1 Energy).</p>
+      <p><strong>4. Hearthstone Keywords:</strong> <em>Battlecry</em> (instant effect), <em>Combo</em> (bonus if another card was played this turn), <em>Discover</em> (pick 1 of 3 cards to hand), <em>Divine Shield</em> (negates next hit completely), <em>Secret</em> (hidden trap triggered on hit), <em>Lifesteal</em> (heal equal to damage dealt), and <em>Summon / Taunt</em> (helper units).</p>
+      <p><strong>5. Controls:</strong> Click cards or press <strong>1–9</strong> to play, <strong>E</strong> to End Turn, and use the Drink slots in the top bar during combat. Progress auto-saves to your browser!</p>
     </div>`);
   });
   document.getElementById('btn-stats').addEventListener('click', () => {
@@ -2045,7 +2044,7 @@ function renderTitle(v) {
           <span style="color:${h.victory ? '#58d68d' : '#ff8a80'};font-weight:800">${h.victory ? 'VICTORY' : 'DEFEAT'}</span>
         </div>`).join('')
       : `<p style="color:var(--sb-muted)">No completed runs yet. Clock in for your first shift!</p>`;
-    openModal('Run History & Stats', `<div style="display:flex;gap:14px;margin-bottom:12px;font-weight:700"><span>VICTORY Wins: ${meta.wins}</span><span>BREW Runs: ${meta.runs}</span><span>TRAIN Max Shift: ${meta.maxShift}</span></div>${rows}`);
+    openModal('Run History & Stats', `<div style="display:flex;gap:14px;margin-bottom:12px;font-weight:700"><span>Wins: ${meta.wins}</span><span>Runs: ${meta.runs}</span><span>Max Shift: ${meta.maxShift}</span></div>${rows}`);
   });
 }
 
@@ -2716,22 +2715,7 @@ document.getElementById('btn-menu').addEventListener('click', () => {
     <button class="btn-danger" id="m-abandon">Abandon Shift</button>
   </div>`);
   document.getElementById('m-resume').addEventListener('click', closeModal);
-  document.getElementById('m-save-exit').addEventListener('click', () => { saveRun(); closeModal(); state = null; updateHUD(); FX.init();
-  renderTitle(document.getElementById('main-view'));
-  const pre = document.getElementById('asset-preloader');
-  const lbl = document.getElementById('preloader-label');
-  const fill = document.getElementById('preloader-fill');
-  if (typeof preloadAllArt === 'function') {
-    preloadAllArt(
-      (done, total) => {
-        if (lbl) lbl.textContent = `Brewing Assets... ${done}/${total}`;
-        if (fill) fill.style.width = `${Math.round((done / total) * 100)}%`;
-      },
-      () => { if (pre) pre.classList.add('done'); }
-    );
-  } else if (pre) {
-    pre.classList.add('done');
-  } });
+  document.getElementById('m-save-exit').addEventListener('click', () => { saveRun(); closeModal(); state = null; updateHUD(); renderTitle(document.getElementById('main-view')); });
   document.getElementById('m-abandon').addEventListener('click', () => { clearSave(); closeModal(); state = null; updateHUD(); renderTitle(document.getElementById('main-view')); });
 });
 
@@ -2743,8 +2727,36 @@ window.addEventListener('keydown', e => {
   if (n >= 1 && n <= 9 && combat.hand[n - 1]) playCard(n - 1);
 });
 
-// Init on load
-window.addEventListener('load', () => {
+// Init on load (with immediate readyState guard & Skip button)
+let _booted = false;
+function bootApp() {
+  if (_booted) return;
+  _booted = true;
+  FX.init();
   renderTitle(document.getElementById('main-view'));
-});
+  const pre = document.getElementById('asset-preloader');
+  const lbl = document.getElementById('preloader-label');
+  const fill = document.getElementById('preloader-fill');
+  const skip = document.getElementById('preloader-skip');
+  const dismiss = () => { if (pre) pre.classList.add('done'); };
+  if (skip) skip.addEventListener('click', dismiss);
+  // Hard 4-second safety timeout so preloader can NEVER hang
+  setTimeout(dismiss, 4000);
+  if (typeof preloadAllArt === 'function') {
+    preloadAllArt(
+      (done, total) => {
+        if (lbl) lbl.textContent = `Brewing Assets... ${done}/${total}`;
+        if (fill) fill.style.width = `${Math.round((done / total) * 100)}%`;
+      },
+      dismiss
+    );
+  } else {
+    dismiss();
+  }
+}
+window.addEventListener('load', bootApp);
+document.addEventListener('DOMContentLoaded', bootApp);
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  bootApp();
+}
 })();
