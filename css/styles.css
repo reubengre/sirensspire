@@ -2286,3 +2286,128 @@ body, button, input { font-family: var(--font-body); }
   .comp-card-slot { padding: 6px 4px 7px; }
   .comp-chip { padding: 4px 8px; font-size: 10.5px; }
 }
+
+/* === V8 FIX: SIDE-BY-SIDE NON-CLIPPING ENEMIES & MOBILE ARENA LAYOUT === */
+.arena-stage {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 36px 8px 10px !important;
+  overflow: hidden !important;
+}
+.arena-title-chip {
+  z-index: 8 !important;
+  top: 7px !important;
+}
+.combatant.player {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  z-index: 4;
+}
+.enemies-cluster {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  z-index: 4;
+}
+.combatant.enemy {
+  flex: 0 1 142px !important;
+  min-width: 0 !important;
+  max-width: 158px !important;
+  padding: 4px 5px 5px !important;
+  border-radius: 12px !important;
+  box-sizing: border-box !important;
+}
+.combatant.enemy.boss-unit {
+  flex: 0 1 180px !important;
+  max-width: 196px !important;
+}
+.combatant .unit-name {
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.combatant .hp-bar-wrap {
+  width: 100% !important;
+  max-width: 128px !important;
+  height: 16px !important;
+}
+.combatant .hp-bar-text {
+  font-size: 10px !important;
+}
+.combatant .status-row {
+  min-height: 18px !important;
+  max-width: 100% !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  gap: 2px !important;
+}
+
+@media (max-width: 600px) {
+  .arena-stage {
+    padding: 34px 5px 8px !important;
+    gap: 5px !important;
+  }
+  .combatant.player {
+    width: 88px !important;
+    max-width: 92px !important;
+    padding: 2px !important;
+  }
+  .combatant.player .combatant-art {
+    width: 72px !important;
+    height: 72px !important;
+  }
+  .enemies-cluster {
+    gap: 4px !important;
+    justify-content: flex-end !important;
+  }
+  .combatant.enemy {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    max-width: 118px !important;
+    padding: 3px 2px 4px !important;
+  }
+  .combatant.enemy .combatant-art {
+    width: clamp(58px, 19vw, 82px) !important;
+    height: clamp(58px, 19vw, 82px) !important;
+  }
+  .enemies-cluster:has(.enemy:nth-child(3)) .combatant.enemy .combatant-art {
+    width: clamp(50px, 15.5vw, 64px) !important;
+    height: clamp(50px, 15.5vw, 64px) !important;
+  }
+  .combatant.enemy.boss-unit {
+    max-width: 152px !important;
+  }
+  .combatant.enemy.boss-unit .combatant-art {
+    width: clamp(92px, 26vw, 118px) !important;
+    height: clamp(92px, 26vw, 118px) !important;
+  }
+  .combatant .unit-name {
+    font-size: 9.5px !important;
+  }
+  .combatant .intent-badge {
+    height: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    font-size: 10px !important;
+    padding: 0 6px !important;
+    margin-bottom: 2px !important;
+  }
+  .combatant .hp-bar-wrap {
+    height: 14px !important;
+  }
+  .combatant .hp-bar-text {
+    font-size: 9px !important;
+  }
+}

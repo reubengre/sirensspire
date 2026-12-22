@@ -124,113 +124,31 @@ const SVG = {
   },
 
   enemy(kind, phase = 1) {
+    const img = (src, alt, style = '', cls = '') =>
+      `<img loading="eager" decoding="sync" src="${src}" alt="${alt}" class="unit-portrait ${cls}" style="${style}" />`;
     switch (kind) {
-      case 'commuter': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
-        <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.35)"/>
-        <path d="M34 104 Q60 66 86 104 Z" fill="#34495e" stroke="#1b2631" stroke-width="2"/>
-        <circle cx="60" cy="48" r="22" fill="#e5b493"/>
-        <path d="M36 44 Q40 20 62 20 Q84 20 82 44 Q72 30 60 32 Q46 30 36 44Z" fill="#2c2c2c"/>
-        <path d="M46 42 L55 46 M74 42 L65 46" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="51" cy="49" r="2.5" fill="#111"/><circle cx="69" cy="49" r="2.5" fill="#111"/>
-        <path d="M50 61 Q60 55 70 61" fill="none" stroke="#6e2c00" stroke-width="2.5"/>
-        <rect x="82" y="64" width="22" height="28" rx="4" fill="#f2f0eb" stroke="#00704a" stroke-width="2"/>
-        <circle cx="93" cy="78" r="5" fill="#00704a"/>
-      </svg>`;
-      case 'printer': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
-        <ellipse cx="60" cy="108" rx="38" ry="8" fill="rgba(0,0,0,0.35)"/>
-        <rect x="24" y="42" width="72" height="58" rx="10" fill="#2c3e50" stroke="#cba258" stroke-width="3"/>
-        <rect x="34" y="18" width="52" height="26" rx="3" fill="#faf7f2" stroke="#7f8c8d" stroke-width="2"/>
-        <line x1="40" y1="26" x2="80" y2="26" stroke="#c0392b" stroke-width="2"/>
-        <line x1="40" y1="33" x2="72" y2="33" stroke="#333" stroke-width="2"/>
-        <rect x="36" y="56" width="48" height="18" rx="4" fill="#111"/>
-        <circle cx="48" cy="65" r="4" fill="#ff5252"/><circle cx="72" cy="65" r="4" fill="#ff5252"/>
-        <rect x="32" y="84" width="56" height="10" rx="2" fill="#e5e8e8"/>
-      </svg>`;
-      case 'cup': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
-        <ellipse cx="60" cy="108" rx="30" ry="7" fill="rgba(0,0,0,0.35)"/>
-        <path d="M36 38 L84 38 L76 102 L44 102 Z" fill="#f2f0eb" stroke="#00704a" stroke-width="3"/>
-        <path d="M39 62 L81 62 L78 82 L42 82 Z" fill="#b7864b"/>
-        <circle cx="60" cy="72" r="9" fill="#00704a"/>
-        <rect x="30" y="28" width="60" height="12" rx="4" fill="#d0d3d4" stroke="#7f8c8d" stroke-width="2"/>
-        <path d="M46 49 L54 53 M74 49 L66 53" stroke="#23140e" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="50" cy="54" r="2.2" fill="#23140e"/><circle cx="70" cy="54" r="2.2" fill="#23140e"/>
-      </svg>`;
-      case 'karen': return `<img loading="eager" decoding="sync" src="${ART_PATHS.karen}" alt="Karen, Sovereign of Complaints" class="unit-portrait" loading="eager" decoding="sync" />`;
-      case '_karen_svg': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
-        <ellipse cx="60" cy="110" rx="40" ry="9" fill="rgba(0,0,0,0.4)"/>
-        <path d="M24 106 Q60 64 96 106 Z" fill="#8e44ad" stroke="#efd08a" stroke-width="3"/>
-        <path d="M30 46 L52 18 L60 32 L68 18 L90 46 Z" fill="#efd08a" stroke="#8a6518" stroke-width="2"/>
-        <circle cx="60" cy="54" r="23" fill="#f2c9a6"/>
-        <path d="M32 50 Q38 28 60 30 Q84 26 88 52 Q86 68 78 62 Q76 42 60 40 Q42 42 40 60 Z" fill="#d4ac0d"/>
-        <path d="M42 50 L54 54 M78 50 L66 54" stroke="#6e2c00" stroke-width="3.5"/>
-        <circle cx="50" cy="56" r="3" fill="#c0392b"/><circle cx="70" cy="56" r="3" fill="#c0392b"/>
-        <path d="M47 68 Q60 60 73 68" fill="none" stroke="#922b21" stroke-width="3"/>
-        <rect x="86" y="66" width="22" height="32" rx="4" fill="#fff" stroke="#c0392b" stroke-width="2"/>
-        <text x="97" y="87" text-anchor="middle" font-size="14" font-weight="900" fill="#c0392b">!</text>
-      </svg>`;
-      case 'stampede': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
-        <ellipse cx="65" cy="110" rx="50" ry="9" fill="rgba(0,0,0,0.45)"/>
-        <rect x="20" y="34" width="36" height="58" rx="6" fill="#faf7f2" stroke="#c0392b" stroke-width="2.5" transform="rotate(-10 38 63)"/>
-        <rect x="74" y="34" width="36" height="58" rx="6" fill="#faf7f2" stroke="#c0392b" stroke-width="2.5" transform="rotate(10 92 63)"/>
-        <rect x="42" y="20" width="46" height="72" rx="8" fill="#1e3932" stroke="#efd08a" stroke-width="3"/>
-        <text x="65" y="48" text-anchor="middle" font-size="14" font-weight="900" fill="#ff6b6b">7:59</text>
-        <text x="65" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#efd08a">42 ORDERS</text>
-        <circle cx="53" cy="76" r="3" fill="#ff5252"/><circle cx="77" cy="76" r="3" fill="#ff5252"/>
-      </svg>`;
-      case 'machine': return `<img loading="eager" decoding="sync" src="${ART_PATHS.machine}" alt="Overheated La Marzocco" class="unit-portrait" loading="eager" decoding="sync" />`;
-      case '_machine_svg': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
-        <ellipse cx="65" cy="110" rx="48" ry="9" fill="rgba(0,0,0,0.45)"/>
-        <rect x="18" y="30" width="94" height="74" rx="10" fill="#922b21" stroke="#efd08a" stroke-width="3"/>
-        <rect x="28" y="42" width="74" height="24" rx="4" fill="#2c3e50"/>
-        <circle cx="48" cy="54" r="7" fill="#ff6b6b"/><circle cx="82" cy="54" r="7" fill="#f39c12"/>
-        <rect x="34" y="76" width="14" height="16" fill="#d0d3d4"/><rect x="82" y="76" width="14" height="16" fill="#d0d3d4"/>
-        <path d="M36 28 Q30 12 42 6 M65 26 Q60 10 72 4 M94 28 Q88 12 100 6" fill="none" stroke="#ff9e80" stroke-width="4" stroke-linecap="round"/>
-      </svg>`;
-      case 'vance': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
-        <ellipse cx="60" cy="110" rx="38" ry="8" fill="rgba(0,0,0,0.45)"/>
-        <path d="M26 106 L44 62 L76 62 L94 106 Z" fill="#1c2833" stroke="#cba258" stroke-width="2.5"/>
-        <path d="M56 64 L60 94 L64 64 Z" fill="#c0392b"/>
-        <circle cx="60" cy="42" r="20" fill="#e5b899"/>
-        <path d="M40 38 Q42 18 62 18 Q82 18 80 38 Q70 28 60 28 Q48 28 40 38Z" fill="#566573"/>
-        <rect x="44" y="38" width="13" height="8" rx="1" fill="#111"/>
-        <rect x="63" y="38" width="13" height="8" rx="1" fill="#111"/>
-        <path d="M48 53 L72 53" stroke="#2c1d18" stroke-width="2.5"/>
-      </svg>`;
-      case 'inquisitor': return `<img loading="eager" decoding="sync" src="${ART_PATHS.inquisitor}" alt="The Decaf Inquisitor" class="unit-portrait" loading="eager" decoding="sync" />`;
-      case '_inquisitor_svg': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
-        <ellipse cx="65" cy="110" rx="44" ry="9" fill="rgba(0,0,0,0.5)"/>
-        <path d="M30 106 L65 18 L100 106 Z" fill="#2e4053" stroke="#85c1e9" stroke-width="3"/>
-        <path d="M45 48 Q65 30 85 48 Q85 72 65 76 Q45 72 45 48Z" fill="#111"/>
-        <circle cx="56" cy="56" r="4" fill="#5dade2"/><circle cx="74" cy="56" r="4" fill="#5dade2"/>
-        <line x1="22" y1="24" x2="22" y2="104" stroke="#d5dbdb" stroke-width="4"/>
-        <circle cx="22" cy="22" r="10" fill="#5dade2" stroke="#fff" stroke-width="2"/>
-      </svg>`;
-      case 'baron': return `<img loading="eager" decoding="sync" src="${ART_PATHS.baron}" alt="Baron Corporate Malfeasance" class="unit-portrait" loading="eager" decoding="sync" />`;
-      case '_baron_svg_unused': {
-        const glow = phase === 3 ? '#ff3d00' : phase === 2 ? '#f39c12' : '#cba258';
-        const robe = phase === 3 ? '#4a0000' : phase === 2 ? '#3b150e' : '#1b110d';
-        return `<svg viewBox="0 0 150 140" width="100%" height="100%">
-          <defs><radialGradient id="bgb${phase}" cx="50%" cy="40%" r="50%"><stop offset="0%" stop-color="${glow}" stop-opacity="0.5"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs>
-          <circle cx="75" cy="68" r="64" fill="url(#bgb${phase})"/>
-          <ellipse cx="75" cy="128" rx="52" ry="10" fill="rgba(0,0,0,0.55)"/>
-          <path d="M22 126 Q75 44 128 126 Z" fill="${robe}" stroke="${glow}" stroke-width="3.5"/>
-          <path d="M44 46 L54 12 L68 32 L75 6 L82 32 L96 12 L106 46 Z" fill="${glow}" stroke="#1c110c" stroke-width="2.5"/>
-          <circle cx="75" cy="58" r="26" fill="#1e1410" stroke="${glow}" stroke-width="2.5"/>
-          <path d="M54 50 L68 56 M96 50 L82 56" stroke="${glow}" stroke-width="3.5"/>
-          <circle cx="63" cy="58" r="4.5" fill="${phase >= 2 ? '#ff3d00' : '#ff9800'}"/>
-          <circle cx="87" cy="58" r="4.5" fill="${phase >= 2 ? '#ff3d00' : '#ff9800'}"/>
-          <path d="M60 72 Q75 ${phase === 3 ? 62 : 80} 90 72" fill="none" stroke="${glow}" stroke-width="3"/>
-          <path d="M18 68 Q10 42 28 24 M132 68 Q140 42 122 24" fill="none" stroke="${glow}" stroke-width="4" stroke-linecap="round"/>
-          ${phase >= 2 ? `<path d="M36 90 L46 72 L56 90 M94 90 L104 72 L114 90" fill="none" stroke="#ff6b6b" stroke-width="3"/>` : ''}
-        </svg>`;
-      }
-      default: return `<svg viewBox="0 0 120 120" width="100%" height="100%">
-        <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.4)"/>
-        <path d="M32 42 Q60 12 88 42 Q96 78 72 98 Q60 106 48 98 Q24 78 32 42Z" fill="#4a2e22" stroke="#cba258" stroke-width="3"/>
-        <path d="M58 26 Q52 60 64 98" fill="none" stroke="#1e120d" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="44" cy="56" r="4.5" fill="#ff6b6b"/><circle cx="76" cy="56" r="4.5" fill="#ff6b6b"/>
-        <path d="M46 74 Q60 68 74 74" fill="none" stroke="#efd08a" stroke-width="2.5"/>
-      </svg>`;
+      case 'printer':
+        return img(ART_PATHS.ticketGremlin, 'Ticket Printer Gremlin', 'object-position:center 18%;');
+      case 'commuter':
+        return img(ART_PATHS.rushedCommuter, 'Rushed Commuter', 'object-position:center 18%;');
+      case 'cup':
+        return img(ART_PATHS.machine, 'Rogue Grande', 'object-position:center 30%;filter:sepia(0.18) saturate(1.22) brightness(1.06);');
+      case 'bean':
+        return img(ART_PATHS.ticketGremlin, 'Burnt Espresso Imp', 'object-position:center 16%;filter:hue-rotate(-95deg) saturate(1.5) brightness(0.86) contrast(1.16);');
+      case 'stampede':
+        return img(ART_PATHS.ticketGremlin, 'Mobile Order Stampede', 'object-position:center 22%;filter:hue-rotate(138deg) saturate(1.32) contrast(1.14);');
+      case 'vance':
+        return img(ART_PATHS.inquisitor, 'Regional Manager Vance', 'object-position:center 16%;filter:sepia(0.36) hue-rotate(-24deg) saturate(1.18) brightness(1.08);');
+      case 'karen':
+        return img(ART_PATHS.karen, 'Karen, Sovereign of Complaints', 'object-position:center 16%;');
+      case 'machine':
+        return img(ART_PATHS.machine, 'Overheated La Marzocco', 'object-position:center 20%;');
+      case 'inquisitor':
+        return img(ART_PATHS.inquisitor, 'The Decaf Inquisitor', 'object-position:center 16%;');
+      case 'baron':
+        return img(ART_PATHS.baron, 'Baron Corporate Malfeasance', `object-position:center 14%;${phase >= 3 ? 'filter:saturate(1.45) contrast(1.16);' : phase === 2 ? 'filter:saturate(1.28) contrast(1.08);' : ''}`);
+      default:
+        return img(ART_PATHS.rushedCommuter, 'Coffeehouse Foe', 'object-position:center 18%;filter:hue-rotate(30deg) saturate(1.15);');
     }
   }
 };

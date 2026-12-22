@@ -13,6 +13,8 @@ const ART_PATHS = {
   karen: 'assets/boss/karen_sovereign.jpg',
   machine: 'assets/boss/la_marzocco.jpg',
   inquisitor: 'assets/boss/decaf_inquisitor.jpg',
+  ticketGremlin: 'assets/enemies/ticket_gremlin.jpg',
+  rushedCommuter: 'assets/enemies/rushed_commuter.jpg',
   damien: 'assets/heroes/damien.jpg',
   shon: 'assets/heroes/shon.jpg',
   gwen: 'assets/heroes/gwen.jpg',
