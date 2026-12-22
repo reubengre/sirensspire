@@ -155,7 +155,8 @@ const SVG = {
         <path d="M46 49 L54 53 M74 49 L66 53" stroke="#23140e" stroke-width="3" stroke-linecap="round"/>
         <circle cx="50" cy="54" r="2.2" fill="#23140e"/><circle cx="70" cy="54" r="2.2" fill="#23140e"/>
       </svg>`;
-      case 'karen': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+      case 'karen': return `<img src="${ART_PATHS.karen}" alt="Karen, Sovereign of Complaints" class="unit-portrait" />`;
+      case '_karen_svg': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
         <ellipse cx="60" cy="110" rx="40" ry="9" fill="rgba(0,0,0,0.4)"/>
         <path d="M24 106 Q60 64 96 106 Z" fill="#8e44ad" stroke="#efd08a" stroke-width="3"/>
         <path d="M30 46 L52 18 L60 32 L68 18 L90 46 Z" fill="#efd08a" stroke="#8a6518" stroke-width="2"/>
@@ -176,7 +177,8 @@ const SVG = {
         <text x="65" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#efd08a">42 ORDERS</text>
         <circle cx="53" cy="76" r="3" fill="#ff5252"/><circle cx="77" cy="76" r="3" fill="#ff5252"/>
       </svg>`;
-      case 'machine': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
+      case 'machine': return `<img src="${ART_PATHS.machine}" alt="Overheated La Marzocco" class="unit-portrait" />`;
+      case '_machine_svg': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
         <ellipse cx="65" cy="110" rx="48" ry="9" fill="rgba(0,0,0,0.45)"/>
         <rect x="18" y="30" width="94" height="74" rx="10" fill="#922b21" stroke="#efd08a" stroke-width="3"/>
         <rect x="28" y="42" width="74" height="24" rx="4" fill="#2c3e50"/>
@@ -194,7 +196,8 @@ const SVG = {
         <rect x="63" y="38" width="13" height="8" rx="1" fill="#111"/>
         <path d="M48 53 L72 53" stroke="#2c1d18" stroke-width="2.5"/>
       </svg>`;
-      case 'inquisitor': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
+      case 'inquisitor': return `<img src="${ART_PATHS.inquisitor}" alt="The Decaf Inquisitor" class="unit-portrait" />`;
+      case '_inquisitor_svg': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
         <ellipse cx="65" cy="110" rx="44" ry="9" fill="rgba(0,0,0,0.5)"/>
         <path d="M30 106 L65 18 L100 106 Z" fill="#2e4053" stroke="#85c1e9" stroke-width="3"/>
         <path d="M45 48 Q65 30 85 48 Q85 72 65 76 Q45 72 45 48Z" fill="#111"/>
@@ -256,7 +259,7 @@ const RELICS = {
   insulated_tumbler: { id: 'insulated_tumbler', name: 'Insulated Tumbler', icon: '🧊', rarity: 'Starter', desc: 'Retain up to 8 Block at the end of your turn.' },
   golden_shaker: { id: 'golden_shaker', name: 'Golden Shaker', icon: '🍸', rarity: 'Starter', desc: 'Drinks are +30% stronger. Start each Act with a random Drink.' },
   display_tongs: { id: 'display_tongs', name: 'Display Case Tongs', icon: '🥐', rarity: 'Starter', desc: 'Whenever a card is Exhausted, gain 4 Block and deal 3 dmg to a random enemy.' },
-  syphon_filter: { id: 'syphon_filter', name: 'Syphon Filter', icon: '⚗️', rarity: 'Starter', desc: 'Draw 2 extra cards on Turn 1. Playing 2 Skills in a turn grants +1 Roast.' },
+  syphon_filter: { id: 'syphon_filter', name: 'Syphon Filter', icon: '', rarity: 'Uncommon', desc: 'Draw 2 extra cards on Turn 1. Playing 2 Skills in a turn grants +1 Roast.' },
 
   reusable_tumbler: { id: 'reusable_tumbler', name: 'Reusable Tumbler', icon: '🥤', rarity: 'Common', desc: 'Start each combat with +6 Block.' },
   gold_card: { id: 'gold_card', name: 'Starbucks Gold Card', icon: '💳', rarity: 'Uncommon', desc: 'Earn +25% bonus Stars from combats and 10% off at Joel\'s Shop.' },
@@ -310,7 +313,7 @@ function defCard(c) {
 const CARDS = {
   // === STARTER BASICS ===
   strike: defCard({ id: 'strike', name: 'Espresso Shot', hero: 'basic', rarity: 'Starter', type: 'Attack', cost: 1, icon: 'BREW', dmg: 6, up: { dmg: 9 }, desc: d => `Deal ${d.dmg} damage.` }),
-  defend: defCard({ id: 'defend', name: 'Napkin Block', hero: 'basic', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '🧻', block: 5, up: { block: 8 }, desc: d => `Gain ${d.block} Block.` }),
+  defend: defCard({ id: 'defend', name: 'Napkin Block', hero: 'basic', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '', block: 4, up: { block: 7 }, desc: d => `Gain ${d.block} Block.` }),
 
   // === DAMIEN (Espresso Striker) ===
   ristretto_rush: defCard({ id: 'ristretto_rush', name: 'Ristretto Rush', hero: 'damien', rarity: 'Starter', type: 'Attack', cost: 1, icon: '⚡', dmg: 7, charge: 1, up: { dmg: 10, charge: 2 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.charge} Charge.` }),
@@ -371,12 +374,6 @@ const CARDS = {
   end_of_day_liq: defCard({ id: 'end_of_day_liq', name: 'End-of-Day Sale', hero: 'dewy', rarity: 'Rare', type: 'Attack', cost: 2, target: 'all', icon: '🏷️', dmg: 20, makeCrumbs: 3, exhaust: true, up: { dmg: 26, makeCrumbs: 4 }, desc: d => `Deal ${d.dmg} dmg to ALL. Add ${d.makeCrumbs} Cake Pops. Exhaust.` }),
   glazed_over: defCard({ id: 'glazed_over', name: 'Glazed Over', hero: 'dewy', rarity: 'Rare', type: 'Skill', cost: 1, target: 'all', icon: '🍩', decaf: 2, uncaff: 2, exhaust: true, up: { cost: 0, decaf: 2, uncaff: 2 }, desc: d => `Apply ${d.decaf} Decaf & ${d.uncaff} Uncaffeinated to ALL. Exhaust.` }),
 
-  // === MAYA (Reserve Sommelier) ===
-  reserve_pour: defCard({ id: 'reserve_pour', name: 'Reserve Pour', hero: 'maya', rarity: 'Starter', type: 'Attack', cost: 1, icon: '🍷', dmg: 8, draw: 1, up: { dmg: 11, draw: 1 }, desc: d => `Deal ${d.dmg} dmg. Draw ${d.draw}.` }),
-  syphon_guard: defCard({ id: 'syphon_guard', name: 'Syphon Guard', hero: 'maya', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '⚗️', block: 6, roast: 1, up: { block: 9, roast: 1 }, desc: d => `Gain ${d.block} Block & ${d.roast} Roast.` }),
-  clover_brew: defCard({ id: 'clover_brew', name: 'Clover Reserve Brew', hero: 'maya', rarity: 'Common', type: 'Attack', cost: 1, icon: '🍀', dmg: 9, charge: 1, draw: 1, up: { dmg: 12, charge: 2, draw: 1 }, desc: d => `Deal ${d.dmg} dmg. +${d.charge} Charge. Draw ${d.draw}.` }),
-  barrel_aged: defCard({ id: 'barrel_aged', name: 'Whiskey Barrel Cold Brew', hero: 'maya', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: '🛢️', roast: 2, precision: 1, up: { roast: 3, precision: 2 }, desc: d => `Gain ${d.roast} Roast & ${d.precision} Precision.` }),
-  tasting_flight: defCard({ id: 'tasting_flight', name: 'Reserve Tasting Flight', hero: 'maya', rarity: 'Rare', type: 'Skill', cost: 1, target: 'self', icon: '🥂', draw: 3, charge: 2, energy: 1, exhaust: true, up: { draw: 4, charge: 3, energy: 1 }, desc: d => `Draw ${d.draw}, +${d.charge} Charge, +${d.energy} Energy. Exhaust.` }),
 
   // === EXTRA SHARED STARBUCKS MENU (Refreshers, Sandwiches, Bakery) ===
   pineapple_refresher: defCard({ id: 'pineapple_refresher', name: 'Pineapple Passionfruit', rarity: 'Common', type: 'Attack', cost: 1, icon: '🍍', dmg: 8, rush: 1, draw: 1, up: { dmg: 11, rush: 1, draw: 1 }, desc: d => `Deal ${d.dmg} dmg. +${d.rush} Rush. Draw ${d.draw}.` }),
@@ -449,29 +446,24 @@ function makeCard(id, upgraded = false) {
 
 const HEROES = [
   {
-    id: 'damien', name: 'Damien', title: 'The Espresso Striker', maxHp: 80, stars: 99, relic: 'double_wall',
+    id: 'damien', name: 'Damien', title: 'The Espresso Striker', maxHp: 74, stars: 90, relic: 'double_wall',
     desc: 'High-tempo attacks, Caffeine Rush scaling, and Espresso Charge combos.',
     starter: ['strike', 'strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'ristretto_rush', 'quick_pull']
   },
   {
-    id: 'shon', name: 'Shon', title: 'The Cold Brew Tank', maxHp: 92, stars: 99, relic: 'insulated_tumbler',
+    id: 'shon', name: 'Shon', title: 'The Cold Brew Tank', maxHp: 84, stars: 90, relic: 'insulated_tumbler',
     desc: 'Block-stacking, Steamed Foam retain, Panini power scaling, and Hot Spill.',
     starter: ['strike', 'strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'foam_guard', 'tumbler_bash']
   },
   {
-    id: 'gwen', name: 'Gwen', title: 'The Frappuccino Alchemist', maxHp: 72, stars: 120, relic: 'golden_shaker',
+    id: 'gwen', name: 'Gwen', title: 'The Frappuccino Alchemist', maxHp: 66, stars: 105, relic: 'golden_shaker',
     desc: 'Frost & Scald debuffs, Drink/Potion synergy, and smooth deck cycling.',
     starter: ['strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'frost_blend', 'scalding_pour', 'egg_bites']
   },
   {
-    id: 'dewy', name: 'Dewy', title: 'The Bakery Tactician', maxHp: 75, stars: 110, relic: 'display_tongs',
+    id: 'dewy', name: 'Dewy', title: 'The Bakery Tactician', maxHp: 68, stars: 95, relic: 'display_tongs',
     desc: 'Exhaust synergies, Sugar Rush tempo, and Cake Pop barrage generation.',
     starter: ['strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'crumb_toss', 'bake_fresh', 'butter_croissant']
-  },
-  {
-    id: 'maya', name: 'Maya', title: 'The Reserve Sommelier', maxHp: 76, stars: 100, relic: 'syphon_filter',
-    desc: 'Balanced hybrid deck with strong Turn 1 draw and Skill-to-Roast scaling.',
-    starter: ['strike', 'strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'reserve_pour', 'syphon_guard']
   }
 ];
 
@@ -479,15 +471,15 @@ const HEROES = [
    4. ENEMIES & 4-ACT CAMPAIGN
    ============================================================ */
 const ACTS = [
-  { id: 1, name: 'The Morning Rush', subtitle: 'Suburban Drive-Thru', floors: 13, bossPool: ['stampede', 'karen'] },
-  { id: 2, name: 'The Midday Grind', subtitle: 'Downtown Flagship', floors: 13, bossPool: ['machine', 'vance'] },
+  { id: 1, name: 'The Morning Rush', subtitle: 'Suburban Drive-Thru', floors: 13, bossPool: ['karen', 'karen', 'stampede'] },
+  { id: 2, name: 'The Midday Grind', subtitle: 'Downtown Flagship', floors: 13, bossPool: ['machine', 'machine', 'vance'] },
   { id: 3, name: 'The Reserve Roastery', subtitle: 'Night Shift Vault', floors: 13, bossPool: ['inquisitor'] },
   { id: 4, name: 'The Burnt Bean Citadel', subtitle: 'Final Floor', floors: 5, bossPool: ['baron'] }
 ];
 
 function createEnemy(templateId, actScale = 1, shift = 0) {
-  const hpMult = (1 + shift * 0.08) * actScale;
-  const dmgMult = 1 + shift * 0.06;
+  const hpMult = (1 + shift * 0.11) * actScale * 1.15;
+  const dmgMult = 1.18 + shift * 0.09;
   const defs = {
     commuter: { name: 'Rushed Commuter', kind: 'commuter', hp: 38, moves: [
       { type: 'attack', dmg: 8 }, { type: 'attack', dmg: 5, hits: 2 }, { type: 'buff', roast: 2, block: 6 }
@@ -582,7 +574,7 @@ function createEnemy(templateId, actScale = 1, shift = 0) {
 }
 
 function getEncounterForAct(act, type, shift) {
-  const scale = act === 1 ? 1.0 : act === 2 ? 1.28 : act === 3 ? 1.55 : 1.75;
+  const scale = act === 1 ? 1.0 : act === 2 ? 1.38 : act === 3 ? 1.72 : 2.05;
   if (type === 'boss') {
     const pool = ACTS[act - 1].bossPool;
     const bossId = pool[Math.floor(Math.random() * pool.length)];
@@ -982,7 +974,8 @@ function rollCardChoices(count = 3, isElite = false, isBoss = false) {
    9. START RUN / FINISH RUN
    ============================================================ */
 function startNewRun(heroId, shift = 0) {
-  const hero = HEROES.find(h => h.id === heroId) || HEROES[0];
+  const safeHeroId = HEROES.some(h => h.id === heroId) ? heroId : 'damien';
+  const hero = HEROES.find(h => h.id === safeHeroId) || HEROES[0];
   state = {
     heroId: hero.id,
     heroName: hero.name,
@@ -997,7 +990,7 @@ function startNewRun(heroId, shift = 0) {
     deck: hero.starter.map(id => makeCard(id, false)),
     map: generateActMap(1),
     currentNodeId: null,
-    removeCost: 75,
+    removeCost: 85,
     screen: 'map',
     stats: { enemiesKilled: 0, cardsPlayed: 0, floorsCleared: 0, bossesSlain: 0 },
     shop: null,
@@ -1079,6 +1072,7 @@ function startCombat(type) {
 
   const startDraw = 5 + (hasRelic('syphon_filter') ? 2 : 0) + (hasRelic('drive_thru_headset') ? 1 : 0);
   drawCards(startDraw);
+  combat.dealAnim = true;
   state.screen = 'combat';
   renderCurrentScreen();
 }
@@ -1104,6 +1098,16 @@ function drawCards(count) {
       if (combat.discard.length === 0) break;
       combat.draw = shuffle(combat.discard);
       combat.discard = [];
+      combat.justShuffled = true;
+      Sound.play('card');
+      setTimeout(() => {
+        const dp = document.getElementById('btn-draw-pile');
+        const dsp = document.getElementById('btn-discard-pile');
+        dp?.classList.remove('pile-shuffling'); dsp?.classList.remove('pile-shuffling');
+        void dp?.offsetWidth;
+        dp?.classList.add('pile-shuffling'); dsp?.classList.add('pile-shuffling');
+      }, 20);
+      toast('Shuffling Discard into Draw Pile');
       if (hasRelic('receipt_roll')) {
         combat.block += 5;
         spawnFloat('player', '+5 BLK', 'block');
@@ -1221,6 +1225,29 @@ function dealDamageToPlayer(rawDmg) {
   }
 }
 
+function animateFlyingCard(handIndex, targetEl, isAttack) {
+  const srcWrap = document.querySelector(`[data-hidx="${handIndex}"]`);
+  const cardEl = srcWrap ? srcWrap.querySelector('.card') : null;
+  if (!cardEl) return;
+  const r = cardEl.getBoundingClientRect();
+  const clone = cardEl.cloneNode(true);
+  clone.classList.add('flying-card-clone');
+  clone.style.left = r.left + 'px';
+  clone.style.top = r.top + 'px';
+  clone.style.width = r.width + 'px';
+  clone.style.height = r.height + 'px';
+  clone.style.transform = 'translate(0, 0) scale(1) rotate(0deg)';
+  document.body.appendChild(clone);
+  const tr = targetEl ? targetEl.getBoundingClientRect() : { left: window.innerWidth * 0.5, top: window.innerHeight * 0.35, width: 0, height: 0 };
+  const dx = (tr.left + tr.width / 2) - (r.left + r.width / 2);
+  const dy = (tr.top + tr.height / 2) - (r.top + r.height / 2);
+  requestAnimationFrame(() => {
+    clone.style.transform = `translate(${dx * 0.72}px, ${dy * 0.72}px) scale(0.55) rotate(${isAttack ? 14 : -10}deg)`;
+    clone.style.opacity = '0';
+  });
+  setTimeout(() => clone.remove(), 360);
+}
+
 function playCard(handIndex) {
   if (!combat || combat.busy) return;
   const rawCard = combat.hand[handIndex];
@@ -1239,6 +1266,7 @@ function playCard(handIndex) {
     target = combat.enemies[idx];
   }
 
+  animateFlyingCard(handIndex, c.target === 'self' ? document.querySelector('.combatant.player') : document.querySelector(`[data-euid="${target.uid}"]`), c.type === 'Attack');
   combat.energy -= c.effCost;
   combat.hand.splice(handIndex, 1);
   combat.cardsPlayedThisTurn += 1;
@@ -1416,10 +1444,13 @@ function endTurn() {
   }
   if (state.hp <= 0) return;
 
-  // Discard hand
+  // Animate hand sweeping into Discard Pile
+  document.querySelectorAll('#hand-zone [data-hidx] .card').forEach((el, idx) => {
+    el.style.animationDelay = `${idx * 28}ms`;
+    el.classList.add('card-discard-out');
+  });
   combat.discard.push(...combat.hand);
   combat.hand = [];
-  renderCombat();
 
   // Enemy turns sequentially
   const alive = combat.enemies.filter(e => !e.dead);
@@ -1499,6 +1530,7 @@ function endTurn() {
 
     const bonusDraw = ((combat.playerStatus.caffeineRush || 0) >= 3 ? 1 : 0) + (hasRelic('drive_thru_headset') ? 1 : 0);
     drawCards(5 + bonusDraw);
+    combat.dealAnim = true;
     combat.busy = false;
     renderCombat();
   }, delay + 180);
@@ -1719,6 +1751,28 @@ function closeModal() {
   document.getElementById('modal').classList.remove('open');
 }
 
+
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      const p = document.documentElement.requestFullscreen?.();
+      if (p && p.catch) p.catch(() => toast('Fullscreen blocked by browser preview'));
+    } else {
+      document.exitFullscreen?.();
+    }
+  } catch (e) {
+    toast('Fullscreen unavailable here');
+  }
+}
+function syncFullscreenLabels() {
+  const active = !!document.fullscreenElement;
+  const b = document.getElementById('btn-fullscreen');
+  if (b) b.innerHTML = active ? `${ICO.exitfs(13)} Exit` : `${ICO.fullscreen(13)} Full`;
+  const tb = document.getElementById('t-fullscreen');
+  if (tb) tb.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+}
+document.addEventListener('fullscreenchange', syncFullscreenLabels);
+
 function updateHUD() {
   const top = document.getElementById('topbar');
   const sub = document.getElementById('hud-bar-sub');
@@ -1844,6 +1898,7 @@ function renderTitle(v) {
         <button class="hud-btn" id="t-shift-dec" ${selectedShift <= 0 ? 'disabled' : ''} style="padding:2px 8px">−</button>
         <button class="hud-btn" id="t-shift-inc" ${selectedShift >= meta.maxShift ? 'disabled' : ''} style="padding:2px 8px">+</button>
         <button class="hud-btn" id="t-audio-toggle" style="padding:2px 9px">${Sound.muted ? 'Muted' : 'Sound On'}</button>
+        <button class="hud-btn" id="t-fullscreen" style="padding:2px 9px">${document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen'}</button>
       </div>
       <div class="title-actions">
         ${canCont ? `<button class="btn-gold" id="btn-continue">Continue Run</button>` : ''}
@@ -1864,6 +1919,7 @@ function renderTitle(v) {
   document.getElementById('t-shift-dec').addEventListener('click', () => { if (selectedShift > 0) { selectedShift--; renderTitle(v); } });
   document.getElementById('t-shift-inc').addEventListener('click', () => { if (selectedShift < meta.maxShift) { selectedShift++; renderTitle(v); } });
   document.getElementById('t-audio-toggle').addEventListener('click', () => { Sound.toggle(); renderTitle(v); });
+  document.getElementById('t-fullscreen').addEventListener('click', toggleFullscreen);
   document.getElementById('btn-new-run').addEventListener('click', () => {
     Sound.init();
     state = { screen: 'select' };
@@ -2145,7 +2201,7 @@ function renderCombat(v = document.getElementById('main-view')) {
     </div>
 
     <div class="hand-zone" id="hand-zone">
-      ${combat.hand.map((c, i) => `<div data-hidx="${i}">${renderCardHTML(c)}</div>`).join('')}
+      ${combat.hand.map((c, i) => `<div data-hidx="${i}" class="${combat.dealAnim ? 'card-deal-in' : ''}" style="${combat.dealAnim ? `animation-delay:${i * 55}ms` : ''}">${renderCardHTML(c)}</div>`).join('')}
     </div>
   </div>`;
 
@@ -2168,6 +2224,7 @@ function renderCombat(v = document.getElementById('main-view')) {
   document.getElementById('btn-discard-pile').addEventListener('click', () => showCardListModal(`Discard Pile (${combat.discard.length})`, combat.discard));
   document.getElementById('btn-exhaust-pile')?.addEventListener('click', () => showCardListModal(`Exhaust Pile (${combat.exhaust.length})`, combat.exhaust));
   document.getElementById('btn-end-turn').addEventListener('click', endTurn);
+  combat.dealAnim = false;
 }
 
 function renderReward(v) {
@@ -2229,7 +2286,7 @@ function renderReward(v) {
 }
 
 function renderRest(v) {
-  const healAmt = Math.round(state.maxHp * 0.3);
+  const healAmt = Math.round(state.maxHp * 0.25);
   v.innerHTML = `<div class="panel-screen">
     <div class="panel-header">
       <h2>The Breakroom</h2>
@@ -2290,7 +2347,7 @@ function openJoelShop() {
     while (used.has(id)) id = randomCardFromPool(null, true);
     used.add(id);
     const rarity = CARDS[id].rarity;
-    const base = rarity === 'Rare' ? 145 : rarity === 'Uncommon' ? 80 : 50;
+    const base = rarity === 'Rare' ? 160 : rarity === 'Uncommon' ? 90 : 55;
     const sale = i === 1;
     cardItems.push({ card: makeCard(id, false), price: Math.round(base * (sale ? 0.5 : 1) * disc), sale, sold: false });
   }
@@ -2408,7 +2465,7 @@ function renderShop(v) {
         if (idx >= 0) {
           state.deck.splice(idx, 1);
           state.stars -= remCost;
-          state.removeCost += 25;
+          state.removeCost += 30;
           sh.line = "Shredded. What receipt?";
           Sound.play('coin');
         }
@@ -2523,6 +2580,8 @@ function showCardListModal(title, list) {
 document.getElementById('modal-close').addEventListener('click', closeModal);
 document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.getElementById('btn-mute').addEventListener('click', () => Sound.toggle());
+document.getElementById('btn-fullscreen')?.addEventListener('click', toggleFullscreen);
+document.getElementById('btn-fullscreen') && (document.getElementById('btn-fullscreen').innerHTML = `${ICO.fullscreen(13)} Full`);
 document.getElementById('btn-view-deck').addEventListener('click', () => {
   if (state && state.deck) showCardListModal(`Your Deck (${state.deck.length} Cards)`, state.deck);
 });

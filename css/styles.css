@@ -1529,3 +1529,143 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .map-node svg { width: 18px; height: 18px; }
 .map-node.boss svg { width: 26px; height: 26px; color: var(--sb-gold-bright); }
 .rest-option .ro-icon svg { width: 34px; height: 34px; color: var(--sb-gold-bright); }
+
+
+/* === V3 ROCK-SOLID ZERO-JUMP LAYOUT === */
+html, body, #app {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+#topbar { height: 44px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#topbar::-webkit-scrollbar { display: none; }
+#hud-bar-sub { height: 38px; min-height: 38px; max-height: 38px; overflow: hidden; }
+
+.screen-combat {
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: minmax(210px, 1fr) 62px 214px;
+  gap: 6px;
+  padding: 6px 10px 8px;
+}
+.arena-stage {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  align-items: flex-end;
+}
+.combatant {
+  min-width: 120px;
+}
+.intent-badge {
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+  line-height: 20px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.unit-name {
+  height: 18px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.charge-track {
+  height: 15px;
+  min-height: 15px;
+  max-height: 15px;
+}
+.status-row {
+  height: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  overflow: hidden;
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.combat-controls {
+  height: 62px;
+  min-height: 62px;
+  max-height: 62px;
+  overflow: hidden;
+}
+.hand-zone {
+  height: 214px;
+  min-height: 214px;
+  max-height: 214px;
+  padding: 20px 10px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  align-items: flex-end;
+}
+.card {
+  will-change: transform, opacity;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.card.playable:hover {
+  transform: translateY(-16px) scale(1.055);
+  z-index: 25;
+}
+
+/* Deal Animation (Start of Turn) */
+@keyframes dealFromDraw {
+  0% {
+    opacity: 0;
+    transform: translate(-180px, 75px) rotate(-18deg) scale(0.45);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(4px, -6px) rotate(1.5deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+.card-deal-in {
+  animation: dealFromDraw 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+/* Discard Sweep Animation (End of Turn) */
+@keyframes discardSweep {
+  0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-220px, 50px) scale(0.35) rotate(-28deg); }
+}
+.card-discard-out {
+  animation: discardSweep 0.26s ease-in forwards !important;
+  pointer-events: none;
+}
+
+/* Shuffle Pulse Animation on Draw/Discard Piles */
+@keyframes pileShuffle {
+  0% { transform: scale(1) rotate(0deg); box-shadow: 0 0 0 rgba(239,208,138,0); }
+  25% { transform: scale(1.18) rotate(-8deg); box-shadow: 0 0 18px rgba(239,208,138,0.9); }
+  50% { transform: scale(1.22) rotate(8deg); box-shadow: 0 0 24px rgba(0,168,107,0.95); }
+  75% { transform: scale(1.12) rotate(-4deg); }
+  100% { transform: scale(1) rotate(0deg); box-shadow: 0 0 0 rgba(239,208,138,0); }
+}
+.pile-shuffling {
+  animation: pileShuffle 0.52s ease;
+  border-color: var(--sb-gold-bright) !important;
+}
+
+/* Flying Card Clone when Playing a Card */
+.flying-card-clone {
+  position: fixed;
+  z-index: 165;
+  pointer-events: none;
+  margin: 0 !important;
+  transform-origin: center center;
+  box-shadow: 0 0 28px rgba(239, 208, 138, 0.9), 0 12px 30px rgba(0,0,0,0.65) !important;
+  transition: transform 0.34s cubic-bezier(0.18, 0.88, 0.32, 1.05), opacity 0.34s ease;
+}
+
+/* Keep Title Screen centered cleanly with fullscreen fit */
+.title-hero-showcase .title-mini-hero {
+  width: 66px;
+  height: 66px;
+}

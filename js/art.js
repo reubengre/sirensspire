@@ -8,6 +8,9 @@ const ART_PATHS = {
   bg3: 'assets/bg/act3_vault.jpg',
   bg4: 'assets/bg/act4_citadel.jpg',
   baron: 'assets/boss/baron_malfeasance.jpg',
+  karen: 'assets/boss/karen_sovereign.jpg',
+  machine: 'assets/boss/la_marzocco.jpg',
+  inquisitor: 'assets/boss/decaf_inquisitor.jpg',
   damien: 'assets/heroes/damien.jpg',
   shon: 'assets/heroes/shon.jpg',
   gwen: 'assets/heroes/gwen.jpg',
@@ -54,7 +57,9 @@ const ICO = {
   play: (s=14) => ICO.svg('<polygon fill="currentColor" stroke="none" points="6 4 20 12 6 20 6 4"/>', 'ui-ico', s),
   moon: (s=14) => ICO.svg('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', 'ui-ico', s),
   receipt: (s=14) => ICO.svg('<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/>', 'ui-ico', s),
-  hammer: (s=15) => ICO.svg('<path d="M14 4l6 6-2 2-6-6 2-2z"/><path d="M12 6L3 15l3 3 9-9"/>', 'ui-ico', s)
+  hammer: (s=15) => ICO.svg('<path d="M14 4l6 6-2 2-6-6 2-2z"/><path d="M12 6L3 15l3 3 9-9"/>', 'ui-ico', s),
+  fullscreen: (s=14) => ICO.svg('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>', 'ui-ico', s),
+  exitfs: (s=14) => ICO.svg('<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>', 'ui-ico', s)
 };
 
 /* Maps card IDs/types to real generated artwork + distinct fantasy color-grade filter */
