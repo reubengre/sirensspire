@@ -1,0 +1,2558 @@
+
+(() => {
+'use strict';
+
+/* ============================================================
+   1. AUDIO ENGINE (Web Audio API — zero external assets)
+   ============================================================ */
+const Sound = {
+  ctx: null,
+  muted: false,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  },
+  toggle() {
+    this.muted = !this.muted;
+    const b = document.getElementById('btn-mute');
+    if (b) b.innerHTML = this.muted ? ICO.mute(13) : ICO.sound(13);
+  },
+  tone(freq, dur, type = 'sine', vol = 0.12, endFreq = null, delay = 0) {
+    if (this.muted || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (e) {}
+  },
+  noise(dur, vol = 0.08, cutoff = 1800) {
+    if (this.muted || !this.ctx) return;
+    try {
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = cutoff;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+      src.connect(filt); filt.connect(gain); gain.connect(this.ctx.destination);
+      src.start();
+    } catch (e) {}
+  },
+  play(name) {
+    this.init();
+    switch (name) {
+      case 'card': this.noise(0.07, 0.05, 2600); this.tone(520, 0.05, 'triangle', 0.05, 680); break;
+      case 'attack': this.tone(180, 0.12, 'sawtooth', 0.13, 62); this.noise(0.09, 0.09, 900); break;
+      case 'heavy': this.tone(120, 0.22, 'sawtooth', 0.18, 38); this.noise(0.18, 0.13, 600); break;
+      case 'block': this.tone(360, 0.1, 'triangle', 0.1, 520); this.tone(540, 0.14, 'sine', 0.08, 620, 0.04); break;
+      case 'buff': this.tone(440, 0.1, 'sine', 0.09, 660); this.tone(660, 0.14, 'sine', 0.09, 880, 0.07); break;
+      case 'debuff': this.tone(320, 0.14, 'sawtooth', 0.08, 170); break;
+      case 'heal': this.tone(523, 0.15, 'sine', 0.09); this.tone(659, 0.18, 'sine', 0.09, null, 0.08); this.tone(784, 0.25, 'sine', 0.09, null, 0.16); break;
+      case 'steam': this.noise(0.28, 0.07, 3400); break;
+      case 'coin': this.tone(1046, 0.09, 'sine', 0.1); this.tone(1397, 0.22, 'sine', 0.1, null, 0.07); break;
+      case 'overExtract': this.noise(0.22, 0.1, 2400); this.tone(392, 0.16, 'triangle', 0.12, 784); this.tone(784, 0.28, 'sine', 0.12, 1046, 0.1); break;
+      case 'phase': this.tone(110, 0.5, 'sawtooth', 0.14, 55); this.tone(220, 0.45, 'square', 0.08, 165, 0.05); break;
+      case 'victory': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.1, null, i * 0.11)); break;
+      case 'defeat': [330, 294, 247, 196].forEach((f, i) => this.tone(f, 0.28, 'sawtooth', 0.09, null, i * 0.16)); break;
+    }
+  }
+};
+
+/* ============================================================
+   2. INLINE SVG ART LIBRARY (100% self-contained)
+   ============================================================ */
+const SVG = {
+  sirenLogo: () => `<svg viewBox="0 0 120 120" width="100%" height="100%">
+    <defs><radialGradient id="sg" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#00a86b"/><stop offset="100%" stop-color="#004d33"/></radialGradient></defs>
+    <circle cx="60" cy="60" r="56" fill="url(#sg)" stroke="#cba258" stroke-width="4"/>
+    <circle cx="60" cy="60" r="46" fill="none" stroke="#f2f0eb" stroke-width="2" stroke-dasharray="4 3"/>
+    <path d="M60 22 L66 36 L81 36 L69 45 L73 59 L60 50 L47 59 L51 45 L39 36 L54 36 Z" fill="#efd08a"/>
+    <path d="M35 80 Q60 54 85 80 Q76 96 60 96 Q44 96 35 80Z" fill="#f2f0eb"/>
+    <path d="M44 78 Q60 66 76 78" fill="none" stroke="#00704a" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M51 64 Q49 56 53 50 M60 61 Q58 53 62 47 M69 64 Q67 56 71 50" fill="none" stroke="#efd08a" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`,
+
+  hero(id) {
+    if (ART_PATHS[id]) {
+      return `<img src="${ART_PATHS[id]}" alt="${id}" class="unit-portrait" />`;
+    }
+    return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+      <circle cx="50" cy="50" r="48" fill="#1d2b24" stroke="#cba258" stroke-width="3"/>
+      <path d="M22 92 Q50 64 78 92 Z" fill="#00704a" stroke="#cba258" stroke-width="2"/>
+      <circle cx="50" cy="42" r="18" fill="#d49b76"/>
+      <path d="M30 38 Q34 14 50 14 Q66 14 70 38 Q60 26 50 26 Q40 26 30 38Z" fill="#2c1d18"/>
+      <circle cx="43" cy="41" r="2.2" fill="#1a120e"/><circle cx="57" cy="41" r="2.2" fill="#1a120e"/>
+      <path d="M44 50 Q50 55 56 50" fill="none" stroke="#6e3c28" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+  },
+
+  joel: () => `<img src="${ART_PATHS.joel}" alt="Merchant Joel" />`,
+
+  cardArt(icon, type) {
+    const bg = {
+      Attack: ['#e74c3c', '#7b241c'],
+      Skill: ['#00a86b', '#0b4a33'],
+      Power: ['#8e44ad', '#3b1c4a'],
+      Status: ['#7f8c8d', '#2c3e50']
+    }[type] || ['#cba258', '#4a2e22'];
+    return `<svg viewBox="0 0 120 62" width="100%" height="100%">
+      <defs><linearGradient id="cg${type}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg[0]}" stop-opacity="0.32"/><stop offset="100%" stop-color="${bg[1]}" stop-opacity="0.48"/></linearGradient></defs>
+      <rect width="120" height="62" rx="6" fill="url(#cg${type})"/>
+      <circle cx="60" cy="31" r="24" fill="rgba(255,255,255,0.22)" stroke="${bg[0]}" stroke-width="1.5"/>
+      <text x="60" y="39" text-anchor="middle" font-size="28">${icon}</text>
+    </svg>`;
+  },
+
+  enemy(kind, phase = 1) {
+    switch (kind) {
+      case 'commuter': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+        <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.35)"/>
+        <path d="M34 104 Q60 66 86 104 Z" fill="#34495e" stroke="#1b2631" stroke-width="2"/>
+        <circle cx="60" cy="48" r="22" fill="#e5b493"/>
+        <path d="M36 44 Q40 20 62 20 Q84 20 82 44 Q72 30 60 32 Q46 30 36 44Z" fill="#2c2c2c"/>
+        <path d="M46 42 L55 46 M74 42 L65 46" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="51" cy="49" r="2.5" fill="#111"/><circle cx="69" cy="49" r="2.5" fill="#111"/>
+        <path d="M50 61 Q60 55 70 61" fill="none" stroke="#6e2c00" stroke-width="2.5"/>
+        <rect x="82" y="64" width="22" height="28" rx="4" fill="#f2f0eb" stroke="#00704a" stroke-width="2"/>
+        <circle cx="93" cy="78" r="5" fill="#00704a"/>
+      </svg>`;
+      case 'printer': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+        <ellipse cx="60" cy="108" rx="38" ry="8" fill="rgba(0,0,0,0.35)"/>
+        <rect x="24" y="42" width="72" height="58" rx="10" fill="#2c3e50" stroke="#cba258" stroke-width="3"/>
+        <rect x="34" y="18" width="52" height="26" rx="3" fill="#faf7f2" stroke="#7f8c8d" stroke-width="2"/>
+        <line x1="40" y1="26" x2="80" y2="26" stroke="#c0392b" stroke-width="2"/>
+        <line x1="40" y1="33" x2="72" y2="33" stroke="#333" stroke-width="2"/>
+        <rect x="36" y="56" width="48" height="18" rx="4" fill="#111"/>
+        <circle cx="48" cy="65" r="4" fill="#ff5252"/><circle cx="72" cy="65" r="4" fill="#ff5252"/>
+        <rect x="32" y="84" width="56" height="10" rx="2" fill="#e5e8e8"/>
+      </svg>`;
+      case 'cup': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+        <ellipse cx="60" cy="108" rx="30" ry="7" fill="rgba(0,0,0,0.35)"/>
+        <path d="M36 38 L84 38 L76 102 L44 102 Z" fill="#f2f0eb" stroke="#00704a" stroke-width="3"/>
+        <path d="M39 62 L81 62 L78 82 L42 82 Z" fill="#b7864b"/>
+        <circle cx="60" cy="72" r="9" fill="#00704a"/>
+        <rect x="30" y="28" width="60" height="12" rx="4" fill="#d0d3d4" stroke="#7f8c8d" stroke-width="2"/>
+        <path d="M46 49 L54 53 M74 49 L66 53" stroke="#23140e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="50" cy="54" r="2.2" fill="#23140e"/><circle cx="70" cy="54" r="2.2" fill="#23140e"/>
+      </svg>`;
+      case 'karen': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+        <ellipse cx="60" cy="110" rx="40" ry="9" fill="rgba(0,0,0,0.4)"/>
+        <path d="M24 106 Q60 64 96 106 Z" fill="#8e44ad" stroke="#efd08a" stroke-width="3"/>
+        <path d="M30 46 L52 18 L60 32 L68 18 L90 46 Z" fill="#efd08a" stroke="#8a6518" stroke-width="2"/>
+        <circle cx="60" cy="54" r="23" fill="#f2c9a6"/>
+        <path d="M32 50 Q38 28 60 30 Q84 26 88 52 Q86 68 78 62 Q76 42 60 40 Q42 42 40 60 Z" fill="#d4ac0d"/>
+        <path d="M42 50 L54 54 M78 50 L66 54" stroke="#6e2c00" stroke-width="3.5"/>
+        <circle cx="50" cy="56" r="3" fill="#c0392b"/><circle cx="70" cy="56" r="3" fill="#c0392b"/>
+        <path d="M47 68 Q60 60 73 68" fill="none" stroke="#922b21" stroke-width="3"/>
+        <rect x="86" y="66" width="22" height="32" rx="4" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+        <text x="97" y="87" text-anchor="middle" font-size="14" font-weight="900" fill="#c0392b">!</text>
+      </svg>`;
+      case 'stampede': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
+        <ellipse cx="65" cy="110" rx="50" ry="9" fill="rgba(0,0,0,0.45)"/>
+        <rect x="20" y="34" width="36" height="58" rx="6" fill="#faf7f2" stroke="#c0392b" stroke-width="2.5" transform="rotate(-10 38 63)"/>
+        <rect x="74" y="34" width="36" height="58" rx="6" fill="#faf7f2" stroke="#c0392b" stroke-width="2.5" transform="rotate(10 92 63)"/>
+        <rect x="42" y="20" width="46" height="72" rx="8" fill="#1e3932" stroke="#efd08a" stroke-width="3"/>
+        <text x="65" y="48" text-anchor="middle" font-size="14" font-weight="900" fill="#ff6b6b">7:59</text>
+        <text x="65" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#efd08a">42 ORDERS</text>
+        <circle cx="53" cy="76" r="3" fill="#ff5252"/><circle cx="77" cy="76" r="3" fill="#ff5252"/>
+      </svg>`;
+      case 'machine': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
+        <ellipse cx="65" cy="110" rx="48" ry="9" fill="rgba(0,0,0,0.45)"/>
+        <rect x="18" y="30" width="94" height="74" rx="10" fill="#922b21" stroke="#efd08a" stroke-width="3"/>
+        <rect x="28" y="42" width="74" height="24" rx="4" fill="#2c3e50"/>
+        <circle cx="48" cy="54" r="7" fill="#ff6b6b"/><circle cx="82" cy="54" r="7" fill="#f39c12"/>
+        <rect x="34" y="76" width="14" height="16" fill="#d0d3d4"/><rect x="82" y="76" width="14" height="16" fill="#d0d3d4"/>
+        <path d="M36 28 Q30 12 42 6 M65 26 Q60 10 72 4 M94 28 Q88 12 100 6" fill="none" stroke="#ff9e80" stroke-width="4" stroke-linecap="round"/>
+      </svg>`;
+      case 'vance': return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+        <ellipse cx="60" cy="110" rx="38" ry="8" fill="rgba(0,0,0,0.45)"/>
+        <path d="M26 106 L44 62 L76 62 L94 106 Z" fill="#1c2833" stroke="#cba258" stroke-width="2.5"/>
+        <path d="M56 64 L60 94 L64 64 Z" fill="#c0392b"/>
+        <circle cx="60" cy="42" r="20" fill="#e5b899"/>
+        <path d="M40 38 Q42 18 62 18 Q82 18 80 38 Q70 28 60 28 Q48 28 40 38Z" fill="#566573"/>
+        <rect x="44" y="38" width="13" height="8" rx="1" fill="#111"/>
+        <rect x="63" y="38" width="13" height="8" rx="1" fill="#111"/>
+        <path d="M48 53 L72 53" stroke="#2c1d18" stroke-width="2.5"/>
+      </svg>`;
+      case 'inquisitor': return `<svg viewBox="0 0 130 120" width="100%" height="100%">
+        <ellipse cx="65" cy="110" rx="44" ry="9" fill="rgba(0,0,0,0.5)"/>
+        <path d="M30 106 L65 18 L100 106 Z" fill="#2e4053" stroke="#85c1e9" stroke-width="3"/>
+        <path d="M45 48 Q65 30 85 48 Q85 72 65 76 Q45 72 45 48Z" fill="#111"/>
+        <circle cx="56" cy="56" r="4" fill="#5dade2"/><circle cx="74" cy="56" r="4" fill="#5dade2"/>
+        <line x1="22" y1="24" x2="22" y2="104" stroke="#d5dbdb" stroke-width="4"/>
+        <circle cx="22" cy="22" r="10" fill="#5dade2" stroke="#fff" stroke-width="2"/>
+      </svg>`;
+      case 'baron': return `<img src="${ART_PATHS.baron}" alt="Baron Corporate Malfeasance" class="unit-portrait" />`;
+      case '_baron_svg_unused': {
+        const glow = phase === 3 ? '#ff3d00' : phase === 2 ? '#f39c12' : '#cba258';
+        const robe = phase === 3 ? '#4a0000' : phase === 2 ? '#3b150e' : '#1b110d';
+        return `<svg viewBox="0 0 150 140" width="100%" height="100%">
+          <defs><radialGradient id="bgb${phase}" cx="50%" cy="40%" r="50%"><stop offset="0%" stop-color="${glow}" stop-opacity="0.5"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs>
+          <circle cx="75" cy="68" r="64" fill="url(#bgb${phase})"/>
+          <ellipse cx="75" cy="128" rx="52" ry="10" fill="rgba(0,0,0,0.55)"/>
+          <path d="M22 126 Q75 44 128 126 Z" fill="${robe}" stroke="${glow}" stroke-width="3.5"/>
+          <path d="M44 46 L54 12 L68 32 L75 6 L82 32 L96 12 L106 46 Z" fill="${glow}" stroke="#1c110c" stroke-width="2.5"/>
+          <circle cx="75" cy="58" r="26" fill="#1e1410" stroke="${glow}" stroke-width="2.5"/>
+          <path d="M54 50 L68 56 M96 50 L82 56" stroke="${glow}" stroke-width="3.5"/>
+          <circle cx="63" cy="58" r="4.5" fill="${phase >= 2 ? '#ff3d00' : '#ff9800'}"/>
+          <circle cx="87" cy="58" r="4.5" fill="${phase >= 2 ? '#ff3d00' : '#ff9800'}"/>
+          <path d="M60 72 Q75 ${phase === 3 ? 62 : 80} 90 72" fill="none" stroke="${glow}" stroke-width="3"/>
+          <path d="M18 68 Q10 42 28 24 M132 68 Q140 42 122 24" fill="none" stroke="${glow}" stroke-width="4" stroke-linecap="round"/>
+          ${phase >= 2 ? `<path d="M36 90 L46 72 L56 90 M94 90 L104 72 L114 90" fill="none" stroke="#ff6b6b" stroke-width="3"/>` : ''}
+        </svg>`;
+      }
+      default: return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+        <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.4)"/>
+        <path d="M32 42 Q60 12 88 42 Q96 78 72 98 Q60 106 48 98 Q24 78 32 42Z" fill="#4a2e22" stroke="#cba258" stroke-width="3"/>
+        <path d="M58 26 Q52 60 64 98" fill="none" stroke="#1e120d" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="44" cy="56" r="4.5" fill="#ff6b6b"/><circle cx="76" cy="56" r="4.5" fill="#ff6b6b"/>
+        <path d="M46 74 Q60 68 74 74" fill="none" stroke="#efd08a" stroke-width="2.5"/>
+      </svg>`;
+    }
+  }
+};
+
+/* ============================================================
+   3. GAME DATA: HEROES, RELICS, POTIONS, CARDS (95+)
+   ============================================================ */
+const STATUS_INFO = {
+  roast: { label: 'Roast', icon: 'TRAIN', cls: 'pos', desc: 'Adds +{v} damage to Attacks.' },
+  precision: { label: 'Precision', icon: '🎯', cls: 'pos', desc: 'Adds +{v} Block gained from cards.' },
+  uncaffeinated: { label: 'Uncaff', icon: '😵', cls: 'neg', desc: 'Takes +50% damage from Attacks ({v}t).' },
+  decaf: { label: 'Decaf', icon: '💤', cls: 'neg', desc: 'Deals -25% Attack damage ({v}t).' },
+  caffeineRush: { label: 'Rush', icon: '⚡', cls: 'pos', desc: '+{v} dmg to Attacks; at 3+ stacks draw +1 card/turn.' },
+  scald: { label: 'Scald', icon: '♨️', cls: 'scald', desc: 'Takes {v} damage at start of turn, then -1.' },
+  frost: { label: 'Frost', icon: '❄️', cls: 'frost', desc: 'Deals -20% dmg & takes +3 dmg per hit ({v}t).' },
+  foam: { label: 'Foam', icon: '🥛', cls: 'pos', desc: 'Retains up to {v} Block at end of turn.' },
+  thorns: { label: 'Hot Spill', icon: '🫗', cls: 'pos', desc: 'Deals {v} dmg back when hit by an Attack.' },
+  sugarCrash: { label: 'Crash', icon: '🍬', cls: 'neg', desc: 'Takes {v} damage at end of turn, then -1.' },
+  plated: { label: 'Armored', icon: 'BLK', cls: 'pos', desc: 'Gains {v} Block at end of turn.' },
+  ritual: { label: 'Brewing', icon: 'BREW', cls: 'pos', desc: 'Gains +{v} Roast each turn.' },
+  enrage: { label: 'Karen Mode', icon: '📢', cls: 'pos', desc: 'Gains +{v} Roast whenever you play a Skill.' }
+};
+
+const RELICS = {
+  double_wall: { id: 'double_wall', name: 'Double-Wall Shot Glass', icon: '🥃', rarity: 'Starter', desc: 'Start combat with +1 Espresso Charge. Every 3rd Attack each turn deals +4 dmg.' },
+  insulated_tumbler: { id: 'insulated_tumbler', name: 'Insulated Tumbler', icon: '🧊', rarity: 'Starter', desc: 'Retain up to 8 Block at the end of your turn.' },
+  golden_shaker: { id: 'golden_shaker', name: 'Golden Shaker', icon: '🍸', rarity: 'Starter', desc: 'Drinks are +30% stronger. Start each Act with a random Drink.' },
+  display_tongs: { id: 'display_tongs', name: 'Display Case Tongs', icon: '🥐', rarity: 'Starter', desc: 'Whenever a card is Exhausted, gain 4 Block and deal 3 dmg to a random enemy.' },
+  syphon_filter: { id: 'syphon_filter', name: 'Syphon Filter', icon: '⚗️', rarity: 'Starter', desc: 'Draw 2 extra cards on Turn 1. Playing 2 Skills in a turn grants +1 Roast.' },
+
+  reusable_tumbler: { id: 'reusable_tumbler', name: 'Reusable Tumbler', icon: '🥤', rarity: 'Common', desc: 'Start each combat with +6 Block.' },
+  gold_card: { id: 'gold_card', name: 'Starbucks Gold Card', icon: '💳', rarity: 'Uncommon', desc: 'Earn +25% bonus Stars from combats and 10% off at Joel\'s Shop.' },
+  broken_blender: { id: 'broken_blender', name: 'Broken Blender', icon: '🌪️', rarity: 'Common', desc: 'On Turn 1 of combat, deal 7 damage to all enemies.' },
+  apron_pin: { id: 'apron_pin', name: 'Green Apron Pin', icon: '📍', rarity: 'Common', desc: 'Start each combat with +1 Roast.' },
+  receipt_roll: { id: 'receipt_roll', name: 'Infinite Receipt Roll', icon: '🧾', rarity: 'Uncommon', desc: 'Whenever you shuffle your draw pile, gain 5 Block.' },
+  tip_jar: { id: 'tip_jar', name: 'Overflowing Tip Jar', icon: '🫙', rarity: 'Common', desc: 'After each combat, heal 5 HP.' },
+  french_press: { id: 'french_press', name: 'French Press', icon: '🫖', rarity: 'Uncommon', desc: 'Start each combat with +2 Caffeine Rush.' },
+  digital_scale: { id: 'digital_scale', name: 'Precision Scale', icon: '⚖️', rarity: 'Common', desc: 'Start each combat with +1 Precision.' },
+  milk_pitcher: { id: 'milk_pitcher', name: 'Steaming Pitcher', icon: '🥛', rarity: 'Uncommon', desc: 'Start each combat with 6 Steamed Foam.' },
+  loyalty_stamp: { id: 'loyalty_stamp', name: 'Loyalty Stamp Card', icon: '🎟️', rarity: 'Common', desc: 'Every 4th card you play each combat grants +1 Energy.' },
+  barista_whistle: { id: 'barista_whistle', name: 'Barista Whistle', icon: '📣', rarity: 'Uncommon', desc: 'Start each combat by applying 1 Uncaffeinated to all enemies.' },
+  espresso_tamper: { id: 'espresso_tamper', name: 'Brass Tamper', icon: '🔨', rarity: 'Uncommon', desc: 'Attacks that cost 2+ deal +5 extra damage.' },
+  extra_hot_sleeve: { id: 'extra_hot_sleeve', name: 'Extra-Hot Sleeve', icon: '🧤', rarity: 'Common', desc: 'Start each combat with 2 Hot Spill (thorns).' },
+  drive_thru_headset: { id: 'drive_thru_headset', name: 'Drive-Thru Headset', icon: '🎧', rarity: 'Rare', desc: 'Draw +1 card every turn.' },
+  golden_portafilter: { id: 'golden_portafilter', name: 'Golden Portafilter', icon: 'VICTORY', rarity: 'Boss', desc: '+1 Max Energy every turn. Gain 1 less card reward choice? No — pure Reserve Power!' },
+  reserve_key: { id: 'reserve_key', name: 'Reserve Roastery Key', icon: '🗝️', rarity: 'Rare', desc: 'Gain +1 Drink slot and +15 Max HP on pickup.' },
+  caramel_bottle: { id: 'caramel_bottle', name: 'Caramel Drizzle Bottle', icon: '🍯', rarity: 'Uncommon', desc: 'Whenever you play a Power card, heal 6 HP and gain +1 Charge.' },
+  oatmilk_carton: { id: 'oatmilk_carton', name: 'Barista Oatmilk', icon: '🌾', rarity: 'Common', desc: 'At the start of Turn 2, gain 10 Block and +1 Precision.' },
+  black_card: { id: 'black_card', name: 'Corporate Black Card', icon: '🖤', rarity: 'Rare', desc: 'Voiding a Receipt at Joel\'s Shop is 50% off. Earn +30 Stars after Bosses.' },
+  ceramic_mug: { id: 'ceramic_mug', name: 'Been There Mug', icon: '🏺', rarity: 'Common', desc: 'Start each combat with +4 Block and +1 Espresso Charge.' },
+  cold_foam_whisk: { id: 'cold_foam_whisk', name: 'Cold Foam Whisk', icon: '🌀', rarity: 'Uncommon', desc: 'Start each combat with +5 Steamed Foam and +1 Precision.' },
+  mocha_spoon: { id: 'mocha_spoon', name: 'Silver Mocha Spoon', icon: '🥄', rarity: 'Common', desc: 'On Turn 1, heal 4 HP and gain +1 Caffeine Rush.' },
+  nitro_tap: { id: 'nitro_tap', name: 'Reserve Nitro Tap', icon: '🚰', rarity: 'Rare', desc: 'On Turn 1 of each combat, gain +1 Energy.' },
+  barista_badge: { id: 'barista_badge', name: 'Shift Lead Badge', icon: '🎖️', rarity: 'Uncommon', desc: 'Start each combat with +1 Roast and +1 Precision.' }
+};
+
+const POTIONS = {
+  double_espresso: { id: 'double_espresso', name: 'Double Espresso Shot', icon: 'BREW', color: '#4a2e22', desc: 'Gain +2 Energy and draw 1 card.' },
+  iced_matcha: { id: 'iced_matcha', name: 'Iced Matcha Latte', icon: '🍵', color: '#27ae60', desc: 'Gain 14 Block and +2 Precision.' },
+  caramel_frap: { id: 'caramel_frap', name: 'Caramel Frappuccino', icon: '🥤', color: '#d4ac0d', desc: 'Deal 18 dmg to ALL enemies & apply 2 Scald.' },
+  pink_drink: { id: 'pink_drink', name: 'Pink Drink', icon: '💗', color: '#e84393', desc: 'Heal 18 HP.' },
+  cold_brew_conc: { id: 'cold_brew_conc', name: 'Cold Brew Concentrate', icon: 'BREW', color: '#1b2631', desc: 'Gain +3 Roast and +2 Caffeine Rush.' },
+  java_chip: { id: 'java_chip', name: 'Java Chip Brew', icon: '🍫', color: '#5d4037', desc: 'Deal 28 dmg to target & apply 2 Uncaffeinated.' },
+  sweet_cream: { id: 'sweet_cream', name: 'Vanilla Sweet Cream', icon: '🥛', color: '#f2f0eb', desc: 'Gain 8 Steamed Foam and 10 Block.' },
+  psl_tonic: { id: 'psl_tonic', name: 'Pumpkin Spice Tonic', icon: '🎃', color: '#d35400', desc: 'Draw 4 cards. Reduce their cost by 1 this turn.' },
+  chai_calm: { id: 'chai_calm', name: 'Chai Calm Tea', icon: '🫖', color: '#a0522d', desc: 'Clear your debuffs & apply 2 Decaf to ALL.' },
+  dragon_drink: { id: 'dragon_drink', name: 'Mango Dragon Drink', icon: '🐉', color: '#c0392b', desc: 'Gain 3 Charge & deal 10 dmg twice to random.' },
+  strawberry_acai: { id: 'strawberry_acai', name: 'Strawberry Açaí Refresher', icon: '🍓', color: '#e74c3c', desc: 'Gain +2 Caffeine Rush, +1 Energy, and draw 2 cards.' },
+  london_fog: { id: 'london_fog', name: 'London Fog Latte', icon: '🌫️', color: '#7f8c8d', desc: 'Gain 18 Block and apply 2 Frost to ALL enemies.' }
+};
+
+/* Helper to build cards concisely */
+function defCard(c) {
+  return Object.assign({
+    hero: 'shared', rarity: 'Common', type: 'Attack', cost: 1, target: 'enemy', icon: 'BREW',
+    exhaust: false, ethereal: false, retain: false, upDesc: null
+  }, c);
+}
+
+const CARDS = {
+  // === STARTER BASICS ===
+  strike: defCard({ id: 'strike', name: 'Espresso Shot', hero: 'basic', rarity: 'Starter', type: 'Attack', cost: 1, icon: 'BREW', dmg: 6, up: { dmg: 9 }, desc: d => `Deal ${d.dmg} damage.` }),
+  defend: defCard({ id: 'defend', name: 'Napkin Block', hero: 'basic', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '🧻', block: 5, up: { block: 8 }, desc: d => `Gain ${d.block} Block.` }),
+
+  // === DAMIEN (Espresso Striker) ===
+  ristretto_rush: defCard({ id: 'ristretto_rush', name: 'Ristretto Rush', hero: 'damien', rarity: 'Starter', type: 'Attack', cost: 1, icon: '⚡', dmg: 7, charge: 1, up: { dmg: 10, charge: 2 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.charge} Charge.` }),
+  quick_pull: defCard({ id: 'quick_pull', name: 'Quick Pull', hero: 'damien', rarity: 'Starter', type: 'Skill', cost: 0, target: 'self', icon: '⏱️', charge: 1, draw: 1, up: { charge: 2, draw: 1 }, desc: d => `Gain ${d.charge} Charge. Draw ${d.draw}.` }),
+  doppio_flurry: defCard({ id: 'doppio_flurry', name: 'Doppio Flurry', hero: 'damien', rarity: 'Common', type: 'Attack', cost: 1, icon: '⚔️', dmg: 4, hits: 2, up: { dmg: 6, hits: 2 }, desc: d => `Deal ${d.dmg} dmg ${d.hits} times.` }),
+  combo_pour: defCard({ id: 'combo_pour', name: 'Combo Pour', hero: 'damien', rarity: 'Common', type: 'Attack', cost: 1, icon: '🫗', dmg: 8, comboDmg: 6, up: { dmg: 10, comboDmg: 9 }, desc: d => `Deal ${d.dmg} dmg. Combo (3rd+ card): +${d.comboDmg} dmg.` }),
+  cortado_snap: defCard({ id: 'cortado_snap', name: 'Cortado Snap', hero: 'damien', rarity: 'Common', type: 'Attack', cost: 1, icon: '💥', dmg: 7, rush: 1, up: { dmg: 10, rush: 1 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.rush} Caffeine Rush.` }),
+  double_shot_dash: defCard({ id: 'double_shot_dash', name: 'Double Shot Dash', hero: 'damien', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🏃', block: 6, charge: 2, up: { block: 9, charge: 2 }, desc: d => `Gain ${d.block} Block and ${d.charge} Charge.` }),
+  flat_white_precision: defCard({ id: 'flat_white_precision', name: 'Flat White Focus', hero: 'damien', rarity: 'Uncommon', type: 'Attack', cost: 1, icon: '🎯', dmg: 10, uncaff: 2, up: { dmg: 14, uncaff: 2 }, desc: d => `Deal ${d.dmg} dmg. Apply ${d.uncaff} Uncaffeinated.` }),
+  triple_pull_volley: defCard({ id: 'triple_pull_volley', name: 'Triple-Pull Volley', hero: 'damien', rarity: 'Uncommon', type: 'Attack', cost: 2, icon: '🏹', dmg: 6, hits: 3, up: { dmg: 8, hits: 3 }, desc: d => `Deal ${d.dmg} dmg ${d.hits} times.` }),
+  pull_the_shot: defCard({ id: 'pull_the_shot', name: 'Pull the Shot', hero: 'damien', rarity: 'Uncommon', type: 'Skill', cost: 0, target: 'self', icon: '🔧', energy: 2, exhaust: true, up: { energy: 2, draw: 1 }, desc: d => `Gain ${d.energy} Energy.${d.draw ? ` Draw ${d.draw}.` : ''} Exhaust.` }),
+  caffeine_overdrive: defCard({ id: 'caffeine_overdrive', name: 'Caffeine Overdrive', hero: 'damien', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: '⚙️', rush: 2, roast: 1, up: { rush: 3, roast: 2 }, desc: d => `Gain ${d.rush} Caffeine Rush & ${d.roast} Roast.` }),
+  quad_shot_barrage: defCard({ id: 'quad_shot_barrage', name: 'Quad Shot Barrage', hero: 'damien', rarity: 'Rare', type: 'Attack', cost: 2, icon: 'TRAIN', dmg: 8, hits: 4, exhaust: true, up: { dmg: 10, hits: 4 }, desc: d => `Deal ${d.dmg} dmg ${d.hits} times. Exhaust.` }),
+  turbo_extraction: defCard({ id: 'turbo_extraction', name: 'Turbo Extraction', hero: 'damien', rarity: 'Rare', type: 'Attack', cost: 2, target: 'all', icon: '⚡', dmg: 18, charge: 3, up: { dmg: 24, charge: 3 }, desc: d => `Deal ${d.dmg} dmg to ALL. Gain ${d.charge} Charge.` }),
+  macchiato_execute: defCard({ id: 'macchiato_execute', name: 'Macchiato Execute', hero: 'damien', rarity: 'Rare', type: 'Attack', cost: 1, icon: '🗡️', dmg: 14, consumeChargeDmg: 6, up: { dmg: 18, consumeChargeDmg: 9 }, desc: d => `Deal ${d.dmg} dmg + ${d.consumeChargeDmg} per Charge (consumes all).` }),
+  morning_rush_blitz: defCard({ id: 'morning_rush_blitz', name: 'Morning Rush Blitz', hero: 'damien', rarity: 'Rare', type: 'Power', cost: 2, target: 'self', icon: '🌅', rush: 3, roast: 2, up: { cost: 1, rush: 3, roast: 2 }, desc: d => `Gain ${d.rush} Caffeine Rush & ${d.roast} Roast.` }),
+
+  // === SHON (Cold Brew Tank) ===
+  foam_guard: defCard({ id: 'foam_guard', name: 'Foam Guard', hero: 'shon', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: 'BLK', block: 7, foam: 4, up: { block: 10, foam: 6 }, desc: d => `Gain ${d.block} Block & ${d.foam} Foam.` }),
+  tumbler_bash: defCard({ id: 'tumbler_bash', name: 'Tumbler Bash', hero: 'shon', rarity: 'Starter', type: 'Attack', cost: 2, icon: '🔨', dmg: 9, uncaff: 2, up: { dmg: 12, uncaff: 3 }, desc: d => `Deal ${d.dmg} dmg. Apply ${d.uncaff} Uncaffeinated.` }),
+  cold_brew_wall: defCard({ id: 'cold_brew_wall', name: 'Cold Brew Wall', hero: 'shon', rarity: 'Common', type: 'Skill', cost: 2, target: 'self', icon: '🧱', block: 16, up: { block: 22 }, desc: d => `Gain ${d.block} Block.` }),
+  tamping_stance: defCard({ id: 'tamping_stance', name: 'Tamping Stance', hero: 'shon', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🏋️', block: 8, precision: 1, up: { block: 10, precision: 2 }, desc: d => `Gain ${d.block} Block & ${d.precision} Precision.` }),
+  thermos_slam: defCard({ id: 'thermos_slam', name: 'Thermos Slam', hero: 'shon', rarity: 'Common', type: 'Attack', cost: 1, icon: 'BLK', dmg: 5, blockAsDmg: true, up: { cost: 0, dmg: 5, blockAsDmg: true }, desc: d => `Deal ${d.dmg} + your current Block as dmg.` }),
+  hot_spill: defCard({ id: 'hot_spill', name: 'Hot Spill', hero: 'shon', rarity: 'Common', type: 'Power', cost: 1, target: 'self', icon: '🫗', thorns: 4, block: 5, up: { thorns: 6, block: 7 }, desc: d => `Gain ${d.thorns} Hot Spill & ${d.block} Block.` }),
+  panini_press: defCard({ id: 'panini_press', name: 'Panini Press', hero: 'shon', rarity: 'Uncommon', type: 'Attack', cost: 2, icon: '🥪', dmg: 16, decaf: 2, block: 8, up: { dmg: 22, decaf: 2, block: 11 }, desc: d => `Deal ${d.dmg} dmg. Apply ${d.decaf} Decaf. Gain ${d.block} Block.` }),
+  steel_apron: defCard({ id: 'steel_apron', name: 'Steel Apron', hero: 'shon', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: '🦺', plated: 4, up: { plated: 6 }, desc: d => `Gain ${d.plated} Armored (Block every turn).` }),
+  heavy_cream_shield: defCard({ id: 'heavy_cream_shield', name: 'Heavy Cream Shield', hero: 'shon', rarity: 'Uncommon', type: 'Skill', cost: 2, target: 'self', icon: '🥛', block: 12, foam: 10, up: { block: 16, foam: 14 }, desc: d => `Gain ${d.block} Block & ${d.foam} Steamed Foam.` }),
+  slow_drip_defense: defCard({ id: 'slow_drip_defense', name: 'Slow Drip Defense', hero: 'shon', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '💧', block: 9, draw: 1, up: { block: 12, draw: 2 }, desc: d => `Gain ${d.block} Block. Draw ${d.draw}.` }),
+  nitro_bastion: defCard({ id: 'nitro_bastion', name: 'Nitro Bastion', hero: 'shon', rarity: 'Rare', type: 'Skill', cost: 2, target: 'self', icon: '🏰', block: 26, foam: 12, up: { block: 34, foam: 16 }, desc: d => `Gain ${d.block} Block & ${d.foam} Steamed Foam.` }),
+  iron_brew: defCard({ id: 'iron_brew', name: 'Iron Brew Counter', hero: 'shon', rarity: 'Rare', type: 'Power', cost: 2, target: 'self', icon: '⚙️', thorns: 7, precision: 2, up: { thorns: 10, precision: 3 }, desc: d => `Gain ${d.thorns} Hot Spill & ${d.precision} Precision.` }),
+  barricade_counter: defCard({ id: 'barricade_counter', name: 'Double-Barricade', hero: 'shon', rarity: 'Rare', type: 'Skill', cost: 1, target: 'self', icon: 'BLK', doubleBlock: true, exhaust: true, up: { cost: 0, doubleBlock: true }, desc: d => `Double your current Block. Exhaust.` }),
+
+  // === GWEN (Frappuccino Alchemist) ===
+  frost_blend: defCard({ id: 'frost_blend', name: 'Frost Blend', hero: 'gwen', rarity: 'Starter', type: 'Attack', cost: 1, icon: '❄️', dmg: 6, frost: 2, up: { dmg: 9, frost: 3 }, desc: d => `Deal ${d.dmg} dmg. Apply ${d.frost} Frost.` }),
+  scalding_pour: defCard({ id: 'scalding_pour', name: 'Scalding Pour', hero: 'gwen', rarity: 'Starter', type: 'Skill', cost: 1, icon: '♨️', scald: 4, draw: 1, up: { scald: 6, draw: 1 }, desc: d => `Apply ${d.scald} Scald. Draw ${d.draw}.` }),
+  steam_wand_blast: defCard({ id: 'steam_wand_blast', name: 'Steam Wand Blast', hero: 'gwen', rarity: 'Common', type: 'Attack', cost: 1, target: 'all', icon: '💨', dmg: 5, scald: 3, up: { dmg: 7, scald: 5 }, desc: d => `Deal ${d.dmg} dmg & ${d.scald} Scald to ALL.` }),
+  ice_cube_volley: defCard({ id: 'ice_cube_volley', name: 'Ice Cube Volley', hero: 'gwen', rarity: 'Common', type: 'Attack', cost: 1, icon: '🧊', dmg: 4, hits: 2, frost: 1, up: { dmg: 5, hits: 2, frost: 2 }, desc: d => `Deal ${d.dmg}x${d.hits} dmg. Apply ${d.frost} Frost.` }),
+  chilled_drizzle: defCard({ id: 'chilled_drizzle', name: 'Chilled Drizzle', hero: 'gwen', rarity: 'Common', type: 'Skill', cost: 1, target: 'all', icon: '🌨️', block: 6, frost: 1, up: { block: 9, frost: 2 }, desc: d => `Gain ${d.block} Block. Apply ${d.frost} Frost to ALL.` }),
+  syrup_alchemist: defCard({ id: 'syrup_alchemist', name: 'Syrup Alchemist', hero: 'gwen', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: 'BREW', draw: 3, up: { draw: 4 }, desc: d => `Draw ${d.draw} cards.` }),
+  blender_vortex: defCard({ id: 'blender_vortex', name: 'Blender Vortex', hero: 'gwen', rarity: 'Uncommon', type: 'Attack', cost: 2, target: 'all', icon: '🌪️', dmg: 12, frost: 2, scald: 3, up: { dmg: 16, frost: 2, scald: 5 }, desc: d => `Deal ${d.dmg} dmg, ${d.frost} Frost & ${d.scald} Scald to ALL.` }),
+  thermal_shock: defCard({ id: 'thermal_shock', name: 'Thermal Shock', hero: 'gwen', rarity: 'Uncommon', type: 'Attack', cost: 1, icon: '⚡', dmg: 9, scald: 5, up: { dmg: 13, scald: 7 }, desc: d => `Deal ${d.dmg} dmg. Apply ${d.scald} Scald.` }),
+  shaker_refill: defCard({ id: 'shaker_refill', name: 'Shaker Refill', hero: 'gwen', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '🍸', block: 8, makePotion: true, exhaust: true, up: { cost: 0, block: 10, makePotion: true }, desc: d => `Gain ${d.block} Block. Brew a random Drink. Exhaust.` }),
+  glacial_foam: defCard({ id: 'glacial_foam', name: 'Glacial Cold Foam', hero: 'gwen', rarity: 'Rare', type: 'Power', cost: 1, target: 'self', icon: '❄️', foam: 8, precision: 2, up: { foam: 12, precision: 3 }, desc: d => `Gain ${d.foam} Foam & ${d.precision} Precision.` }),
+  boiling_over: defCard({ id: 'boiling_over', name: 'Boiling Over', hero: 'gwen', rarity: 'Rare', type: 'Skill', cost: 2, target: 'all', icon: '🌋', scald: 9, uncaff: 2, up: { scald: 13, uncaff: 2 }, desc: d => `Apply ${d.scald} Scald & ${d.uncaff} Uncaffeinated to ALL.` }),
+  elixir_reserve: defCard({ id: 'elixir_reserve', name: 'Elixir of Reserve', hero: 'gwen', rarity: 'Rare', type: 'Skill', cost: 1, target: 'self', icon: '💎', heal: 8, energy: 2, exhaust: true, up: { heal: 12, energy: 2 }, desc: d => `Heal ${d.heal} HP. Gain ${d.energy} Energy. Exhaust.` }),
+
+  // === DEWY (Bakery Tactician) ===
+  crumb_toss: defCard({ id: 'crumb_toss', name: 'Crumb Toss', hero: 'dewy', rarity: 'Starter', type: 'Attack', cost: 0, icon: '🥐', dmg: 4, exhaust: true, up: { dmg: 7 }, desc: d => `Deal ${d.dmg} dmg. Exhaust.` }),
+  bake_fresh: defCard({ id: 'bake_fresh', name: 'Bake Fresh', hero: 'dewy', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '🧁', block: 5, makeCrumbs: 2, up: { block: 8, makeCrumbs: 2 }, desc: d => `Gain ${d.block} Block. Add ${d.makeCrumbs} Cake Pops to hand.` }),
+  cake_pop_token: defCard({ id: 'cake_pop_token', name: 'Mini Cake Pop', hero: 'token', rarity: 'Common', type: 'Attack', cost: 0, icon: '🍭', dmg: 5, exhaust: true, up: { dmg: 8 }, desc: d => `Deal ${d.dmg} dmg. Exhaust.` }),
+  sprinkle_storm: defCard({ id: 'sprinkle_storm', name: 'Sprinkle Storm', hero: 'dewy', rarity: 'Common', type: 'Attack', cost: 1, target: 'all', icon: '✨', dmg: 5, hits: 2, up: { dmg: 7, hits: 2 }, desc: d => `Deal ${d.dmg}x${d.hits} dmg to ALL.` }),
+  clear_the_case: defCard({ id: 'clear_the_case', name: 'Clear the Case', hero: 'dewy', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🧹', block: 6, makeCrumbs: 2, exhaust: true, up: { block: 9, makeCrumbs: 3 }, desc: d => `Gain ${d.block} Block. Add ${d.makeCrumbs} Cake Pops. Exhaust.` }),
+  sugar_rush: defCard({ id: 'sugar_rush', name: 'Sugar Rush', hero: 'dewy', rarity: 'Common', type: 'Skill', cost: 0, target: 'self', icon: '🍬', energy: 1, draw: 2, crash: 2, up: { energy: 2, draw: 2, crash: 2 }, desc: d => `Gain ${d.energy} Energy, draw ${d.draw}. Take ${d.crash} Crash.` }),
+  cinnamon_twist: defCard({ id: 'cinnamon_twist', name: 'Cinnamon Twist', hero: 'dewy', rarity: 'Uncommon', type: 'Attack', cost: 1, icon: '🌀', dmg: 8, block: 5, charge: 1, up: { dmg: 11, block: 7, charge: 1 }, desc: d => `Deal ${d.dmg} dmg, ${d.block} Block, +${d.charge} Charge.` }),
+  box_of_dozens: defCard({ id: 'box_of_dozens', name: 'Box of Dozens', hero: 'dewy', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '📦', makeCrumbs: 3, exhaust: true, up: { cost: 0, makeCrumbs: 3 }, desc: d => `Add ${d.makeCrumbs} Cake Pops to your hand. Exhaust.` }),
+  trash_receipt: defCard({ id: 'trash_receipt', name: 'Trash the Receipt', hero: 'dewy', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '🗑️', block: 12, draw: 1, exhaust: true, up: { block: 16, draw: 2 }, desc: d => `Gain ${d.block} Block. Draw ${d.draw}. Exhaust.` }),
+  warm_the_oven: defCard({ id: 'warm_the_oven', name: 'Warm the Oven', hero: 'dewy', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: 'TRAIN', roast: 2, scaldSelfOff: true, up: { roast: 3 }, desc: d => `Gain ${d.roast} Roast.` }),
+  end_of_day_liq: defCard({ id: 'end_of_day_liq', name: 'End-of-Day Sale', hero: 'dewy', rarity: 'Rare', type: 'Attack', cost: 2, target: 'all', icon: '🏷️', dmg: 20, makeCrumbs: 3, exhaust: true, up: { dmg: 26, makeCrumbs: 4 }, desc: d => `Deal ${d.dmg} dmg to ALL. Add ${d.makeCrumbs} Cake Pops. Exhaust.` }),
+  glazed_over: defCard({ id: 'glazed_over', name: 'Glazed Over', hero: 'dewy', rarity: 'Rare', type: 'Skill', cost: 1, target: 'all', icon: '🍩', decaf: 2, uncaff: 2, exhaust: true, up: { cost: 0, decaf: 2, uncaff: 2 }, desc: d => `Apply ${d.decaf} Decaf & ${d.uncaff} Uncaffeinated to ALL. Exhaust.` }),
+
+  // === MAYA (Reserve Sommelier) ===
+  reserve_pour: defCard({ id: 'reserve_pour', name: 'Reserve Pour', hero: 'maya', rarity: 'Starter', type: 'Attack', cost: 1, icon: '🍷', dmg: 8, draw: 1, up: { dmg: 11, draw: 1 }, desc: d => `Deal ${d.dmg} dmg. Draw ${d.draw}.` }),
+  syphon_guard: defCard({ id: 'syphon_guard', name: 'Syphon Guard', hero: 'maya', rarity: 'Starter', type: 'Skill', cost: 1, target: 'self', icon: '⚗️', block: 6, roast: 1, up: { block: 9, roast: 1 }, desc: d => `Gain ${d.block} Block & ${d.roast} Roast.` }),
+  clover_brew: defCard({ id: 'clover_brew', name: 'Clover Reserve Brew', hero: 'maya', rarity: 'Common', type: 'Attack', cost: 1, icon: '🍀', dmg: 9, charge: 1, draw: 1, up: { dmg: 12, charge: 2, draw: 1 }, desc: d => `Deal ${d.dmg} dmg. +${d.charge} Charge. Draw ${d.draw}.` }),
+  barrel_aged: defCard({ id: 'barrel_aged', name: 'Whiskey Barrel Cold Brew', hero: 'maya', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: '🛢️', roast: 2, precision: 1, up: { roast: 3, precision: 2 }, desc: d => `Gain ${d.roast} Roast & ${d.precision} Precision.` }),
+  tasting_flight: defCard({ id: 'tasting_flight', name: 'Reserve Tasting Flight', hero: 'maya', rarity: 'Rare', type: 'Skill', cost: 1, target: 'self', icon: '🥂', draw: 3, charge: 2, energy: 1, exhaust: true, up: { draw: 4, charge: 3, energy: 1 }, desc: d => `Draw ${d.draw}, +${d.charge} Charge, +${d.energy} Energy. Exhaust.` }),
+
+  // === EXTRA SHARED STARBUCKS MENU (Refreshers, Sandwiches, Bakery) ===
+  pineapple_refresher: defCard({ id: 'pineapple_refresher', name: 'Pineapple Passionfruit', rarity: 'Common', type: 'Attack', cost: 1, icon: '🍍', dmg: 8, rush: 1, draw: 1, up: { dmg: 11, rush: 1, draw: 1 }, desc: d => `Deal ${d.dmg} dmg. +${d.rush} Rush. Draw ${d.draw}.` }),
+  paradise_drink: defCard({ id: 'paradise_drink', name: 'Paradise Drink', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '🏝️', block: 8, heal: 5, up: { block: 12, heal: 7 }, desc: d => `Gain ${d.block} Block. Heal ${d.heal} HP.` }),
+  dragonfruit_refresher: defCard({ id: 'dragonfruit_refresher', name: 'Dragonfruit Refresher', rarity: 'Uncommon', type: 'Attack', cost: 1, target: 'all', icon: '🐉', dmg: 9, uncaff: 1, up: { dmg: 13, uncaff: 2 }, desc: d => `Deal ${d.dmg} dmg & ${d.uncaff} Uncaffeinated to ALL.` }),
+  spinach_feta_wrap: defCard({ id: 'spinach_feta_wrap', name: 'Spinach Feta Wrap', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🌯', block: 10, cleanse: true, up: { block: 14, cleanse: true }, desc: d => `Gain ${d.block} Block. Clear Weak/Vulnerable.` }),
+  sausage_cheddar: defCard({ id: 'sausage_cheddar', name: 'Sausage & Cheddar', rarity: 'Common', type: 'Attack', cost: 1, icon: '🍳', dmg: 10, block: 4, up: { dmg: 14, block: 6 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.block} Block.` }),
+  turkey_pesto: defCard({ id: 'turkey_pesto', name: 'Turkey Pesto Panini', rarity: 'Uncommon', type: 'Attack', cost: 2, icon: '🦃', dmg: 16, decaf: 2, up: { dmg: 22, decaf: 2 }, desc: d => `Deal ${d.dmg} dmg. Apply ${d.decaf} Decaf.` }),
+  chocolate_croissant: defCard({ id: 'chocolate_croissant', name: 'Chocolate Croissant', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🥐', block: 7, charge: 2, up: { block: 10, charge: 2 }, desc: d => `Gain ${d.block} Block & ${d.charge} Charge.` }),
+  cheese_danish: defCard({ id: 'cheese_danish', name: 'Cheese Danish', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🧁', block: 8, heal: 4, exhaust: true, up: { block: 12, heal: 6 }, desc: d => `Gain ${d.block} Block. Heal ${d.heal} HP. Exhaust.` }),
+  blueberry_muffin: defCard({ id: 'blueberry_muffin', name: 'Blueberry Muffin', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🫐', block: 6, draw: 2, up: { block: 9, draw: 2 }, desc: d => `Gain ${d.block} Block. Draw ${d.draw}.` }),
+  lavender_cold_foam: defCard({ id: 'lavender_cold_foam', name: 'Lavender Oatmilk Chill', rarity: 'Rare', type: 'Skill', cost: 1, target: 'all', icon: '💜', foam: 10, frost: 2, up: { foam: 14, frost: 3 }, desc: d => `Gain ${d.foam} Foam. Apply ${d.frost} Frost to ALL.` }),
+  oleato_latte: defCard({ id: 'oleato_latte', name: 'Oleato Golden Foam', rarity: 'Rare', type: 'Power', cost: 1, target: 'self', icon: '🫒', plated: 5, rush: 2, up: { plated: 7, rush: 3 }, desc: d => `Gain ${d.plated} Armored & ${d.rush} Caffeine Rush.` }),
+  iced_shaken_espresso: defCard({ id: 'iced_shaken_espresso', name: 'Iced Shaken Espresso', rarity: 'Common', type: 'Attack', cost: 1, icon: '🧊', dmg: 6, hits: 2, up: { dmg: 8, hits: 2 }, desc: d => `Deal ${d.dmg} dmg ${d.hits} times.` }),
+
+  // === SHARED REAL STARBUCKS MENU CARDS ===
+  // Paninis & Sandwiches
+  caprese_panini: defCard({ id: 'caprese_panini', name: 'Chicken Caprese Panini', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🥪', block: 9, heal: 3, up: { block: 12, heal: 4 }, desc: d => `Gain ${d.block} Block. Heal ${d.heal} HP.` }),
+  tomato_mozz_panini: defCard({ id: 'tomato_mozz_panini', name: 'Tomato & Mozz Panini', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🍅', block: 8, foam: 4, up: { block: 11, foam: 6 }, desc: d => `Gain ${d.block} Block & ${d.foam} Foam.` }),
+  ham_swiss_panini: defCard({ id: 'ham_swiss_panini', name: 'Ham & Swiss Panini', rarity: 'Uncommon', type: 'Attack', cost: 2, icon: '🧀', dmg: 14, block: 10, up: { dmg: 18, block: 13 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.block} Block.` }),
+  double_smoked_bacon: defCard({ id: 'double_smoked_bacon', name: 'Double-Smoked Bacon', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: '🥓', roast: 2, block: 6, up: { roast: 3, block: 8 }, desc: d => `Gain ${d.roast} Roast & ${d.block} Block.` }),
+  egg_bites: defCard({ id: 'egg_bites', name: 'Sous Vide Egg Bites', rarity: 'Common', type: 'Skill', cost: 0, target: 'self', icon: '🍳', block: 4, draw: 1, up: { block: 7, draw: 1 }, desc: d => `Gain ${d.block} Block. Draw ${d.draw}.` }),
+
+  // Frappuccinos
+  caramel_frap: defCard({ id: 'caramel_frap', name: 'Caramel Frappuccino', rarity: 'Common', type: 'Attack', cost: 1, icon: '🥤', dmg: 10, rush: 1, up: { dmg: 14, rush: 1 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.rush} Caffeine Rush.` }),
+  mocha_cookie: defCard({ id: 'mocha_cookie', name: 'Mocha Cookie Crumble', rarity: 'Uncommon', type: 'Attack', cost: 2, icon: '🍪', dmg: 11, hits: 2, up: { dmg: 14, hits: 2 }, desc: d => `Deal ${d.dmg} dmg ${d.hits} times.` }),
+  java_chip: defCard({ id: 'java_chip', name: 'Java Chip Frappuccino', rarity: 'Common', type: 'Attack', cost: 1, icon: '🍫', dmg: 8, scald: 2, up: { dmg: 11, scald: 4 }, desc: d => `Deal ${d.dmg} dmg. Apply ${d.scald} Scald.` }),
+  matcha_creme: defCard({ id: 'matcha_creme', name: 'Matcha Crème Frap', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '🍵', block: 10, precision: 1, up: { block: 13, precision: 2 }, desc: d => `Gain ${d.block} Block & ${d.precision} Precision.` }),
+  strawberry_creme: defCard({ id: 'strawberry_creme', name: 'Strawberry Crème Frap', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🍓', heal: 6, block: 5, exhaust: true, up: { heal: 9, block: 7 }, desc: d => `Heal ${d.heal} HP. Gain ${d.block} Block. Exhaust.` }),
+
+  // Hot & Iced Drinks
+  blonde_vanilla: defCard({ id: 'blonde_vanilla', name: 'Blonde Vanilla Latte', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: 'BREW', draw: 2, charge: 1, up: { draw: 3, charge: 1 }, desc: d => `Draw ${d.draw}. Gain ${d.charge} Charge.` }),
+  nitro_cold_brew: defCard({ id: 'nitro_cold_brew', name: 'Nitro Cold Brew', rarity: 'Rare', type: 'Skill', cost: 0, target: 'self', icon: '🍺', energy: 2, draw: 2, exhaust: true, up: { energy: 2, draw: 3 }, desc: d => `Gain ${d.energy} Energy, draw ${d.draw}. Exhaust.` }),
+  brown_sugar_oat: defCard({ id: 'brown_sugar_oat', name: 'Brown Sugar Shaken', rarity: 'Uncommon', type: 'Attack', cost: 1, icon: '🧊', dmg: 7, hits: 2, rush: 1, up: { dmg: 9, hits: 2, rush: 1 }, desc: d => `Deal ${d.dmg}x${d.hits} dmg. +${d.rush} Caffeine Rush.` }),
+  pink_drink_card: defCard({ id: 'pink_drink_card', name: 'Pink Drink', rarity: 'Uncommon', type: 'Skill', cost: 1, target: 'self', icon: '💗', heal: 10, exhaust: true, up: { cost: 0, heal: 12 }, desc: d => `Heal ${d.heal} HP. Exhaust.` }),
+  chai_tea_latte: defCard({ id: 'chai_tea_latte', name: 'Chai Tea Latte', rarity: 'Common', type: 'Skill', cost: 1, target: 'all', icon: '🫖', decaf: 2, block: 6, up: { decaf: 2, block: 9 }, desc: d => `Apply ${d.decaf} Decaf to ALL. Gain ${d.block} Block.` }),
+  caramel_macchiato: defCard({ id: 'caramel_macchiato', name: 'Caramel Macchiato', rarity: 'Common', type: 'Attack', cost: 1, icon: '🍮', dmg: 9, charge: 1, up: { dmg: 13, charge: 1 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.charge} Charge.` }),
+  espresso_con_panna: defCard({ id: 'espresso_con_panna', name: 'Espresso Con Panna', rarity: 'Common', type: 'Attack', cost: 0, icon: 'BREW', dmg: 5, rush: 1, up: { dmg: 8, rush: 1 }, desc: d => `Deal ${d.dmg} dmg. Gain ${d.rush} Caffeine Rush.` }),
+
+  // Bakery & Extras
+  birthday_cake_pop: defCard({ id: 'birthday_cake_pop', name: 'Birthday Cake Pop', rarity: 'Common', type: 'Attack', cost: 0, icon: '🍭', dmg: 6, draw: 1, exhaust: true, up: { dmg: 9, draw: 1 }, desc: d => `Deal ${d.dmg} dmg. Draw ${d.draw}. Exhaust.` }),
+  butter_croissant: defCard({ id: 'butter_croissant', name: 'Butter Croissant', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🥐', block: 8, exhaust: false, up: { block: 12 }, desc: d => `Gain ${d.block} Block.` }),
+  lemon_loaf: defCard({ id: 'lemon_loaf', name: 'Iced Lemon Loaf', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🍋', block: 6, cleanse: true, up: { block: 10, cleanse: true }, desc: d => `Gain ${d.block} Block. Clear Weak/Vulnerable.` }),
+  almond_croissant: defCard({ id: 'almond_croissant', name: 'Almond Croissant', rarity: 'Uncommon', type: 'Power', cost: 1, target: 'self', icon: '🥖', precision: 2, up: { precision: 3 }, desc: d => `Gain ${d.precision} Precision.` }),
+  pumpkin_spice: defCard({ id: 'pumpkin_spice', name: 'Pumpkin Spice Syrup', rarity: 'Rare', type: 'Power', cost: 1, target: 'self', icon: '🎃', roast: 2, rush: 2, up: { roast: 3, rush: 3 }, desc: d => `Gain ${d.roast} Roast & ${d.rush} Caffeine Rush.` }),
+  oatmilk_splash: defCard({ id: 'oatmilk_splash', name: 'Oatmilk Splash', rarity: 'Common', type: 'Skill', cost: 0, target: 'self', icon: '🌾', block: 5, up: { block: 8 }, desc: d => `Gain ${d.block} Block.` }),
+  whipped_cream_shield: defCard({ id: 'whipped_cream_shield', name: 'Whipped Cream Shield', rarity: 'Common', type: 'Skill', cost: 1, target: 'self', icon: '🍦', block: 9, foam: 5, up: { block: 12, foam: 8 }, desc: d => `Gain ${d.block} Block & ${d.foam} Foam.` }),
+  extra_shot: defCard({ id: 'extra_shot', name: 'Extra Shot', rarity: 'Uncommon', type: 'Skill', cost: 0, target: 'self', icon: '➕', energy: 1, charge: 2, exhaust: true, up: { energy: 1, charge: 3 }, desc: d => `Gain ${d.energy} Energy & ${d.charge} Charge. Exhaust.` }),
+
+  // === STATUS / CURSES ===
+  decaf_slump: defCard({ id: 'decaf_slump', name: 'Decaf Slump', rarity: 'Starter', type: 'Status', cost: 1, target: 'self', icon: '😴', exhaust: true, desc: () => 'Unplayable mood. Spend 1 Energy to Exhaust.' }),
+  burnt_grounds: defCard({ id: 'burnt_grounds', name: 'Burnt Grounds', rarity: 'Starter', type: 'Status', cost: -1, target: 'self', icon: '🪨', unplayable: true, desc: () => 'Unplayable. Clogs your hand.' }),
+  spilled_milk: defCard({ id: 'spilled_milk', name: 'Spilled Milk', rarity: 'Starter', type: 'Status', cost: 1, target: 'self', icon: '🫗', exhaust: true, desc: () => '1 Energy to clean up (Exhaust).' })
+};
+
+function getCardData(cardObj) {
+  const base = CARDS[cardObj.id] || CARDS.strike;
+  const merged = Object.assign({}, base, cardObj.upgraded && base.up ? base.up : {});
+  merged.upgraded = !!cardObj.upgraded;
+  merged.uid = cardObj.uid;
+  merged.costOverride = cardObj.costOverride;
+  merged.effCost = cardObj.costOverride !== undefined ? cardObj.costOverride : merged.cost;
+  merged.displayName = base.name + (merged.upgraded ? '+' : '');
+  return merged;
+}
+
+function makeCard(id, upgraded = false) {
+  return { id, upgraded, uid: 'c_' + Math.random().toString(36).slice(2, 9) };
+}
+
+const HEROES = [
+  {
+    id: 'damien', name: 'Damien', title: 'The Espresso Striker', maxHp: 80, stars: 99, relic: 'double_wall',
+    desc: 'High-tempo attacks, Caffeine Rush scaling, and Espresso Charge combos.',
+    starter: ['strike', 'strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'ristretto_rush', 'quick_pull']
+  },
+  {
+    id: 'shon', name: 'Shon', title: 'The Cold Brew Tank', maxHp: 92, stars: 99, relic: 'insulated_tumbler',
+    desc: 'Block-stacking, Steamed Foam retain, Panini power scaling, and Hot Spill.',
+    starter: ['strike', 'strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'foam_guard', 'tumbler_bash']
+  },
+  {
+    id: 'gwen', name: 'Gwen', title: 'The Frappuccino Alchemist', maxHp: 72, stars: 120, relic: 'golden_shaker',
+    desc: 'Frost & Scald debuffs, Drink/Potion synergy, and smooth deck cycling.',
+    starter: ['strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'frost_blend', 'scalding_pour', 'egg_bites']
+  },
+  {
+    id: 'dewy', name: 'Dewy', title: 'The Bakery Tactician', maxHp: 75, stars: 110, relic: 'display_tongs',
+    desc: 'Exhaust synergies, Sugar Rush tempo, and Cake Pop barrage generation.',
+    starter: ['strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'crumb_toss', 'bake_fresh', 'butter_croissant']
+  },
+  {
+    id: 'maya', name: 'Maya', title: 'The Reserve Sommelier', maxHp: 76, stars: 100, relic: 'syphon_filter',
+    desc: 'Balanced hybrid deck with strong Turn 1 draw and Skill-to-Roast scaling.',
+    starter: ['strike', 'strike', 'strike', 'strike', 'defend', 'defend', 'defend', 'defend', 'reserve_pour', 'syphon_guard']
+  }
+];
+
+/* ============================================================
+   4. ENEMIES & 4-ACT CAMPAIGN
+   ============================================================ */
+const ACTS = [
+  { id: 1, name: 'The Morning Rush', subtitle: 'Suburban Drive-Thru', floors: 13, bossPool: ['stampede', 'karen'] },
+  { id: 2, name: 'The Midday Grind', subtitle: 'Downtown Flagship', floors: 13, bossPool: ['machine', 'vance'] },
+  { id: 3, name: 'The Reserve Roastery', subtitle: 'Night Shift Vault', floors: 13, bossPool: ['inquisitor'] },
+  { id: 4, name: 'The Burnt Bean Citadel', subtitle: 'Final Floor', floors: 5, bossPool: ['baron'] }
+];
+
+function createEnemy(templateId, actScale = 1, shift = 0) {
+  const hpMult = (1 + shift * 0.08) * actScale;
+  const dmgMult = 1 + shift * 0.06;
+  const defs = {
+    commuter: { name: 'Rushed Commuter', kind: 'commuter', hp: 38, moves: [
+      { type: 'attack', dmg: 8 }, { type: 'attack', dmg: 5, hits: 2 }, { type: 'buff', roast: 2, block: 6 }
+    ]},
+    angry_cup: { name: 'Misspelled Cup', kind: 'cup', hp: 28, moves: [
+      { type: 'attack', dmg: 6 }, { type: 'debuff', uncaff: 1, status: 'decaf_slump' }, { type: 'block', block: 9 }
+    ]},
+    printer_gremlin: { name: 'Ticket Printer Gremlin', kind: 'printer', hp: 32, moves: [
+      { type: 'debuff', status: 'burnt_grounds', dmg: 5 }, { type: 'attack', dmg: 7 }, { type: 'buff', block: 8, roast: 1 }
+    ]},
+    bean_brute: { name: 'Dark Roast Brute', kind: 'bean', hp: 52, moves: [
+      { type: 'attack', dmg: 12 }, { type: 'block', block: 12 }, { type: 'attack', dmg: 6, hits: 2 }
+    ]},
+    // Elites
+    drive_thru_van: { name: '12-Drink Minivan', kind: 'commuter', hp: 82, elite: true, moves: [
+      { type: 'attack', dmg: 9, hits: 2 }, { type: 'buff', roast: 3, block: 12 }, { type: 'debuff', decaf: 2, status: 'spilled_milk' }
+    ]},
+    rogue_blender: { name: 'Unplugged Vitamix', kind: 'machine', hp: 88, elite: true, moves: [
+      { type: 'attack', dmg: 14 }, { type: 'attack', dmg: 5, hits: 3 }, { type: 'block', block: 16, roast: 2 }
+    ]},
+    inspector_k: { name: 'Health Inspector', kind: 'vance', hp: 108, elite: true, moves: [
+      { type: 'debuff', uncaff: 2, decaf: 2 }, { type: 'attack', dmg: 16 }, { type: 'buff', plated: 6, roast: 2 }
+    ]},
+    burnt_knight: { name: 'Citadel Roast Guard', kind: 'inquisitor', hp: 138, elite: true, moves: [
+      { type: 'attack', dmg: 18 }, { type: 'attack', dmg: 8, hits: 3 }, { type: 'buff', roast: 3, block: 18 }
+    ]},
+    // Act 1 Bosses
+    stampede: { name: '7:59 AM Mobile Stampede', kind: 'stampede', hp: 155, boss: true, moves: [
+      { type: 'debuff', status: 'burnt_grounds', block: 12 },
+      { type: 'attack', dmg: 7, hits: 3 },
+      { type: 'buff', roast: 3, block: 14 },
+      { type: 'attack', dmg: 20 }
+    ]},
+    karen: { name: 'Karen, Sovereign of Complaints', kind: 'karen', hp: 148, boss: true, startStatus: { enrage: 2 }, moves: [
+      { type: 'debuff', uncaff: 2, dmg: 10 },
+      { type: 'attack', dmg: 16 },
+      { type: 'buff', block: 14, roast: 2 },
+      { type: 'attack', dmg: 8, hits: 2 }
+    ]},
+    // Act 2 Bosses
+    machine: { name: 'Overheated La Marzocco', kind: 'machine', hp: 215, boss: true, startStatus: { thorns: 3 }, moves: [
+      { type: 'attack', dmg: 10, hits: 2 },
+      { type: 'debuff', status: 'burnt_grounds', scaldSelf: 0, dmg: 12 },
+      { type: 'buff', roast: 3, block: 18 },
+      { type: 'attack', dmg: 26 }
+    ]},
+    vance: { name: 'Regional Manager Vance', kind: 'vance', hp: 205, boss: true, startStatus: { plated: 6 }, moves: [
+      { type: 'debuff', decaf: 2, status: 'decaf_slump' },
+      { type: 'attack', dmg: 18 },
+      { type: 'buff', roast: 3, block: 16 },
+      { type: 'attack', dmg: 9, hits: 3 }
+    ]},
+    // Act 3 Boss
+    inquisitor: { name: 'The Decaf Inquisitor', kind: 'inquisitor', hp: 270, boss: true, startStatus: { ritual: 2 }, moves: [
+      { type: 'debuff', decaf: 2, uncaff: 1, dmg: 14 },
+      { type: 'attack', dmg: 12, hits: 2 },
+      { type: 'buff', block: 22, roast: 2 },
+      { type: 'attack', dmg: 30 }
+    ]},
+    // Act 4 Ultimate Evil Final Boss (3-Phase!)
+    baron: { name: 'Baron Corporate Malfeasance', kind: 'baron', hp: 360, boss: true, isFinal: true, phase: 1, startStatus: { plated: 8 }, moves: [
+      { type: 'attack', dmg: 16 },
+      { type: 'debuff', status: 'burnt_grounds', dmg: 12 },
+      { type: 'buff', roast: 3, block: 22 },
+      { type: 'attack', dmg: 9, hits: 3 }
+    ]},
+    minion_cup: { name: 'Burnt Espresso Imp', kind: 'cup', hp: 36, moves: [
+      { type: 'attack', dmg: 9 }, { type: 'debuff', status: 'decaf_slump' }
+    ]}
+  };
+
+  const base = defs[templateId] || defs.commuter;
+  const maxHp = Math.round(base.hp * hpMult);
+  return {
+    id: templateId,
+    uid: 'e_' + Math.random().toString(36).slice(2, 9),
+    name: base.name,
+    kind: base.kind,
+    hp: maxHp,
+    maxHp,
+    block: 0,
+    elite: !!base.elite,
+    boss: !!base.boss,
+    isFinal: !!base.isFinal,
+    phase: base.phase || 1,
+    dead: false,
+    moves: base.moves.map(m => Object.assign({}, m, m.dmg ? { dmg: Math.max(1, Math.round(m.dmg * dmgMult)) } : {})),
+    moveIdx: 0,
+    intent: null,
+    status: Object.assign({}, base.startStatus || {})
+  };
+}
+
+function getEncounterForAct(act, type, shift) {
+  const scale = act === 1 ? 1.0 : act === 2 ? 1.28 : act === 3 ? 1.55 : 1.75;
+  if (type === 'boss') {
+    const pool = ACTS[act - 1].bossPool;
+    const bossId = pool[Math.floor(Math.random() * pool.length)];
+    return [createEnemy(bossId, 1, shift)];
+  }
+  if (type === 'elite') {
+    const elites = { 1: 'drive_thru_van', 2: 'rogue_blender', 3: 'inspector_k', 4: 'burnt_knight' };
+    return [createEnemy(elites[act] || 'drive_thru_van', 1, shift)];
+  }
+  const pools = {
+    1: [['commuter', 'angry_cup'], ['angry_cup', 'angry_cup'], ['printer_gremlin', 'commuter'], ['bean_brute']],
+    2: [['bean_brute', 'printer_gremlin'], ['commuter', 'commuter', 'angry_cup'], ['bean_brute', 'angry_cup']],
+    3: [['bean_brute', 'bean_brute'], ['printer_gremlin', 'bean_brute', 'angry_cup'], ['commuter', 'printer_gremlin', 'bean_brute']],
+    4: [['burnt_knight']]
+  };
+  const choices = pools[act] || pools[1];
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  return pick.map(id => createEnemy(id, scale, shift));
+}
+
+/* ============================================================
+   5. MYSTERY EVENTS (12 branching encounters)
+   ============================================================ */
+const EVENTS = [
+  {
+    title: 'The Dropped Tray',
+    text: 'A rookie barista trips and sends a tray of hot Caramel Macchiatos flying toward the espresso bar. You have half a second to react.',
+    choices: [
+      { label: 'Dive and catch the tray', sub: 'Gain a random Drink Potion & 35 Stars. Lose 9 HP.', act: () => { changeHp(-9); addStars(35); giveRandomPotion(); return 'You saved two drinks and earned a massive tip! (-9 HP, +35 Stars, +1 Drink)'; } },
+      { label: 'Step back calmly', sub: 'Gain 10 Block? No — receive a Spilled Milk card & 60 Stars.', act: () => { addCardToDeck('spilled_milk'); addStars(60); return 'Corporate credited your "hazard pay" (+60 Stars, +Spilled Milk).'; } },
+      { label: 'Help clean up together', sub: 'Heal 10 HP.', act: () => { changeHp(10); return 'Kindness boosts morale! (+10 HP)'; } }
+    ]
+  },
+  {
+    title: 'Broken Espresso Machine',
+    text: 'The main La Marzocco is hissing violently and throwing sparks. A shiny brass gasket is rattling loose inside.',
+    choices: [
+      { label: 'Kick it firmly', sub: 'Upgrade a random card in your deck. 35% chance to take 12 dmg.', act: () => { upgradeRandomCard(); if (Math.random() < 0.35) { changeHp(-12); return 'It roared back to life — scorching your hand! (Upgraded 1 card, -12 HP)'; } return 'Percussive maintenance worked! (Upgraded 1 card)'; } },
+      { label: 'Salvage the parts', sub: 'Gain a random Common Relic. Take 8 HP.', act: () => { giveRandomRelic('Common'); changeHp(-8); return 'You pulled a working relic from the steam box (-8 HP).'; } },
+      { label: 'Put up an "Out of Order" sign', sub: 'Leave safely.', act: () => 'Sometimes wisdom is letting the ticket pile wait.' }
+    ]
+  },
+  {
+    title: 'Corporate Mystery Shopper',
+    text: 'Someone in a trench coat is silently timing your pour with a stopwatch. Every second counts.',
+    choices: [
+      { label: 'Deliver a flawless Reserve pour', sub: 'Pay 45 Stars to gain +10 Max HP & heal 10.', disabled: () => state.stars < 45, act: () => { state.stars -= 45; state.maxHp += 10; changeHp(10); return '5-star review! (+10 Max HP, +10 HP)'; } },
+      { label: 'Slip them a free Cake Pop', sub: 'Gain 55 Stars.', act: () => { addStars(55); return 'They winked and logged a glowing bonus (+55 Stars).'; } },
+      { label: 'Ignore them completely', sub: 'Gain a rare card.', act: () => { const r = randomCardFromPool('Rare'); addCardToDeck(r); return `A rebellious barista handed you ${CARDS[r].name}!`; } }
+    ]
+  },
+  {
+    title: 'The Stray Siren Cat',
+    text: 'A sleek black cat with a tiny green collar sneaks through the drive-thru window and stares intently at your apron.',
+    choices: [
+      { label: 'Share a bit of whipped cream', sub: 'Heal 16 HP.', act: () => { changeHp(16); return 'The cat purred loudly, restoring your spirit (+16 HP).'; } },
+      { label: 'Adopt it as shop mascot', sub: 'Gain a random Uncommon Relic.', act: () => { giveRandomRelic('Uncommon'); return 'It batted a lucky charm right into your pocket!'; } }
+    ]
+  },
+  {
+    title: 'Expired Syrup Crate',
+    text: 'In the back storeroom you find a dusty crate marked "Pumpkin Spice 2019 — DO NOT OPEN".',
+    choices: [
+      { label: 'Open it & brew a batch', sub: 'Gain Pumpkin Spice Syrup card & take 10 dmg.', act: () => { addCardToDeck('pumpkin_spice'); changeHp(-10); return 'Intense aroma! You learned Pumpkin Spice Syrup (-10 HP).'; } },
+      { label: 'Sell it to collectors', sub: 'Gain 85 Stars.', act: () => { addStars(85); return 'Vintage syrup sold instantly (+85 Stars).'; } },
+      { label: 'Toss it in the dumpster', sub: 'Remove a random Status/Starter card.', act: () => { removeOneWeakCard(); return 'Cleaned up the storeroom and streamlined your deck.'; } }
+    ]
+  },
+  {
+    title: 'Mobile Order Glitch',
+    text: 'The tablet chimes 40 times in a row — every order says "1x Water, extra ice, no cup".',
+    choices: [
+      { label: 'Reboot the router', sub: 'Gain 50 Stars & 1 Drink Potion.', act: () => { addStars(50); giveRandomPotion(); return 'System restored! (+50 Stars, +1 Drink)'; } },
+      { label: 'Exploit the glitch', sub: 'Gain 100 Stars, add Burnt Grounds.', act: () => { addStars(100); addCardToDeck('burnt_grounds'); return 'Profit acquired, but the tablet cursed you (+100 Stars, +Burnt Grounds).'; } }
+    ]
+  },
+  {
+    title: 'Late-Night Regular',
+    text: 'An exhausted programmer offers you a strange golden flash drive in exchange for a strong Nitro Cold Brew.',
+    choices: [
+      { label: 'Brew the Nitro', sub: 'Lose 12 HP, gain a random Rare Relic.', act: () => { changeHp(-12); giveRandomRelic('Rare'); return 'They handed over rare gear and vanished into the rain (-12 HP).'; } },
+      { label: 'Just give decaf & chat', sub: 'Heal 14 HP.', act: () => { changeHp(14); return 'A warm conversation leaves you refreshed (+14 HP).'; } }
+    ]
+  },
+  {
+    title: 'Free Sample Station',
+    text: 'Joel left an unattended platter of warm Almond Croissants and Cake Pops with a note: "Take wisely!"',
+    choices: [
+      { label: 'Grab an Almond Croissant', sub: 'Add Almond Croissant to your deck.', act: () => { addCardToDeck('almond_croissant'); return 'Flaky, nutty, and powerful (+Almond Croissant).'; } },
+      { label: 'Stuff pockets with Cake Pops', sub: 'Add Birthday Cake Pop & heal 8 HP.', act: () => { addCardToDeck('birthday_cake_pop'); changeHp(8); return 'Sugar levels peaking (+Birthday Cake Pop, +8 HP).'; } },
+      { label: 'Leave a tip instead', sub: 'Pay 25 Stars, upgrade a random card.', disabled: () => state.stars < 25, act: () => { state.stars -= 25; upgradeRandomCard(); return 'Joel noticed your generosity and sharpened your technique!'; } }
+    ]
+  },
+  {
+    title: 'Double-Shift Proposal',
+    text: 'The shift supervisor is short-staffed and offers double pay if you cover the evening close right after opening.',
+    choices: [
+      { label: 'Accept the double shift', sub: 'Gain 110 Stars & lose 14 HP.', act: () => { addStars(110); changeHp(-14); return 'Exhausted, but your wallet is overflowing (+110 Stars, -14 HP).'; } },
+      { label: 'Decline politely & stretch', sub: 'Heal 12 HP.', act: () => { changeHp(12); return 'You stayed fresh and rested (+12 HP).'; } }
+    ]
+  },
+  {
+    title: 'Tip Jar Dispute',
+    text: 'Two baristas are arguing loudly over who gets credit for a $100 unicorn tip left during the rush.',
+    choices: [
+      { label: 'Split it fairly three ways', sub: 'Gain 40 Stars & heal 8 HP.', act: () => { addStars(40); changeHp(8); return 'Peace restored and everyone cheered (+40 Stars, +8 HP).'; } },
+      { label: 'Claim it for "equipment"', sub: 'Gain a random Common Relic.', act: () => { giveRandomRelic('Common'); return 'You bought a shiny upgrade for the crew!'; } }
+    ]
+  },
+  {
+    title: 'Hidden Roastery Recipe',
+    text: 'Behind a loose brick near the roaster, you discover a yellowing notebook titled "Lost Reserve Blends".',
+    choices: [
+      { label: 'Study the extraction notes', sub: 'Upgrade 2 random cards.', act: () => { upgradeRandomCard(); upgradeRandomCard(); return 'Your technique evolved dramatically (2 cards upgraded)!'; } },
+      { label: 'Brew the secret recipe', sub: 'Gain Nitro Cold Brew card.', act: () => { addCardToDeck('nitro_cold_brew'); return 'Pure liquid lightning (+Nitro Cold Brew).'; } }
+    ]
+  },
+  {
+    title: 'Lost Gold Card',
+    text: 'You spot a gleaming Starbucks Gold Card wedged beneath a patio chair with no name on the back.',
+    choices: [
+      { label: 'Turn it in to Lost & Found', sub: 'The grateful owner returns and grants +15 Max HP.', act: () => { state.maxHp += 15; changeHp(15); return 'Karma pays back huge (+15 Max HP)!'; } },
+      { label: 'Scan it for a quick drink', sub: 'Gain 1 random Drink Potion & 30 Stars.', act: () => { giveRandomPotion(); addStars(30); return 'Free beverage secured (+1 Drink, +30 Stars).'; } }
+    ]
+  },
+  {
+    title: 'The Great Ice Shortage',
+    text: 'The ice maker died right as temperatures hit 38°C. Every customer is ordering Trenta Iced Drinks.',
+    choices: [
+      { label: 'Run to the store for bags', sub: 'Pay 30 Stars, gain +1 Drink slot.', disabled: () => state.stars < 30, act: () => { state.stars -= 30; state.maxPotions += 1; state.potions.push(null); updateHUD(); return 'Hero of the rush! (+1 Drink Slot)'; } },
+      { label: 'Pivot to hot espresso', sub: 'Gain Extra Shot card.', act: () => { addCardToDeck('extra_shot'); return 'Hot pours saved the day (+Extra Shot).'; } }
+    ]
+  },
+  {
+    title: 'Drive-Thru Karaoke',
+    text: 'A car full of regulars challenges you to sing the siren jingle through the headset for a prize.',
+    choices: [
+      { label: 'Belt it out proudly', sub: 'Gain 65 Stars & +1 Drink Potion.', act: () => { addStars(65); giveRandomPotion(); return 'Standing ovation in the drive-thru lane (+65 Stars, +1 Drink)!'; } },
+      { label: 'Just smile and hand the drinks', sub: 'Upgrade 1 random card.', act: () => { upgradeRandomCard(); return 'Smooth professionalism honed your skills.'; } }
+    ]
+  },
+  {
+    title: 'The Whispering Milk Fridge',
+    text: 'Opening the walk-in cooler reveals a frosted crate radiating an eerie blue aura.',
+    choices: [
+      { label: 'Reach into the frost', sub: 'Lose 10 HP, gain Lavender Oatmilk Chill.', act: () => { changeHp(-10); addCardToDeck('lavender_cold_foam'); return 'Chilled to the bone, yet empowered (-10 HP, +Lavender Oatmilk Chill).'; } },
+      { label: 'Grab an extra Oatmilk', sub: 'Gain 10 HP & Oatmilk Splash card.', act: () => { changeHp(10); addCardToDeck('oatmilk_splash'); return 'Smooth and refreshing (+10 HP, +Oatmilk Splash).'; } }
+    ]
+  },
+  {
+    title: 'Midnight Inventory Audit',
+    text: 'You stay late counting syrups and discover three forgotten boxes of Reserve beans.',
+    choices: [
+      { label: 'Stash a bag for the road', sub: 'Gain a random Uncommon Relic.', act: () => { giveRandomRelic('Uncommon'); return 'A prized addition to your apron!'; } },
+      { label: 'Organize & discard junk', sub: 'Remove a weak/Status card from your deck.', act: () => { removeOneWeakCard(); return 'Deck trimmed and crisp!'; } }
+    ]
+  }
+];
+
+const JOEL_LINES = [
+  "Welcome to Joel's! Fresh beans, sharp knives, no judgment on 14-pump syrups.",
+  "If you void a receipt, the corporate printers won't know a thing.",
+  "See anything glowing? That's the good stuff from behind the Reserve vault.",
+  "Careful up ahead — the District Manager hates oatmilk.",
+  "Buy one card, save your shift. Simple math, friend.",
+  "My secret reserve? High risk, high roast. You've got the eyes for it."
+];
+
+/* ============================================================
+   6. PERSISTENT STORAGE & STATE
+   ============================================================ */
+const SAVE_KEY = 'siren_spire_save_v1';
+const META_KEY = 'siren_spire_meta_v1';
+
+let meta = { maxShift: 0, wins: 0, runs: 0, history: [] };
+try {
+  const raw = localStorage.getItem(META_KEY);
+  if (raw) meta = Object.assign(meta, JSON.parse(raw));
+} catch (e) {}
+
+function saveMeta() {
+  try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {}
+}
+
+let state = null; // Current run state
+let combat = null; // Active combat transient state
+let selectedHeroId = 'damien';
+let selectedShift = 0;
+let pendingCardTarget = null; // For selecting enemy target on mobile
+
+function saveRun() {
+  if (!state) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function clearSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+}
+function hasSave() {
+  try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+}
+function loadRun() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    state = JSON.parse(raw);
+    return !!state;
+  } catch (e) { return false; }
+}
+
+/* ============================================================
+   7. MAP GENERATION (Branching DAG per Act)
+   ============================================================ */
+function generateActMap(actNum) {
+  const actDef = ACTS[actNum - 1];
+  const floors = actDef.floors; // e.g., 13 (0..12, where 12 is boss)
+  const nodes = [];
+
+  if (actNum === 4) {
+    // Act 4 Citadel: focused epic gauntlet
+    const layout = [
+      [{ type: 'rest', col: 50 }],
+      [{ type: 'shop', col: 50 }],
+      [{ type: 'elite', col: 50 }],
+      [{ type: 'rest', col: 50 }],
+      [{ type: 'boss', col: 50 }]
+    ];
+    layout.forEach((row, f) => {
+      row.forEach((item, i) => {
+        const id = `a${actNum}_f${f}_${i}`;
+        nodes.push({ id, act: actNum, floor: f, x: item.col, type: item.type, next: [], visited: false });
+      });
+    });
+    for (let f = 0; f < layout.length - 1; f++) {
+      const a = nodes.find(n => n.floor === f);
+      const b = nodes.find(n => n.floor === f + 1);
+      a.next.push(b.id);
+    }
+    return nodes;
+  }
+
+  for (let f = 0; f < floors; f++) {
+    const isBoss = f === floors - 1;
+    const isFirst = f === 0;
+    const isPreBoss = f === floors - 2;
+    const isMidTreasure = f === Math.floor(floors / 2);
+
+    const count = isBoss ? 1 : (isFirst ? 3 : (Math.random() < 0.55 ? 4 : 3));
+    const xs = count === 1 ? [50] : count === 3 ? [22, 50, 78] : [16, 39, 61, 84];
+
+    for (let i = 0; i < count; i++) {
+      let type = 'combat';
+      if (isBoss) type = 'boss';
+      else if (isFirst) type = 'combat';
+      else if (isPreBoss) type = 'rest';
+      else if (isMidTreasure && i === Math.floor(count / 2)) type = 'treasure';
+      else {
+        const r = Math.random();
+        if (f >= 3 && r < 0.14) type = 'elite';
+        else if (r < 0.30) type = 'event';
+        else if (r < 0.44 && f >= 2) type = 'rest';
+        else if (r < 0.56 && f >= 2) type = 'shop';
+        else type = 'combat';
+      }
+      const jitter = isBoss ? 0 : (Math.random() - 0.5) * 6;
+      nodes.push({
+        id: `a${actNum}_f${f}_${i}`,
+        act: actNum,
+        floor: f,
+        x: Math.max(11, Math.min(89, xs[i] + jitter)),
+        type,
+        next: [],
+        visited: false
+      });
+    }
+  }
+
+  // Connect adjacent floors cleanly
+  for (let f = 0; f < floors - 1; f++) {
+    const cur = nodes.filter(n => n.floor === f).sort((a, b) => a.x - b.x);
+    const nxt = nodes.filter(n => n.floor === f + 1).sort((a, b) => a.x - b.x);
+    cur.forEach((n, idx) => {
+      if (nxt.length === 1) { n.next.push(nxt[0].id); return; }
+      const closest = nxt.reduce((best, cand) => Math.abs(cand.x - n.x) < Math.abs(best.x - n.x) ? cand : best, nxt[0]);
+      if (!n.next.includes(closest.id)) n.next.push(closest.id);
+      // Optional branch
+      const nearby = nxt.filter(c => Math.abs(c.x - n.x) < 32 && c.id !== closest.id);
+      if (nearby.length && Math.random() < 0.6) {
+        const extra = nearby[Math.floor(Math.random() * nearby.length)];
+        if (!n.next.includes(extra.id)) n.next.push(extra.id);
+      }
+    });
+    // Guarantee every node in next floor has at least 1 parent
+    nxt.forEach(target => {
+      const hasParent = cur.some(p => p.next.includes(target.id));
+      if (!hasParent) {
+        const closestParent = cur.reduce((best, cand) => Math.abs(cand.x - target.x) < Math.abs(best.x - target.x) ? cand : best, cur[0]);
+        closestParent.next.push(target.id);
+      }
+    });
+  }
+
+  return nodes;
+}
+
+/* ============================================================
+   8. RUN HELPERS & REWARD POOLS
+   ============================================================ */
+function hasRelic(id) {
+  return state && state.relics.includes(id);
+}
+function addRelic(id) {
+  if (!RELICS[id] || state.relics.includes(id)) return false;
+  state.relics.push(id);
+  if (id === 'reserve_key') { state.maxPotions += 1; state.maxHp += 15; state.hp += 15; }
+  toast(`Obtained Relic: ${RELICS[id].name}`);
+  Sound.play('buff');
+  updateHUD();
+  return true;
+}
+function giveRandomRelic(rarityFilter = null) {
+  const pool = Object.values(RELICS).filter(r =>
+    r.rarity !== 'Starter' && r.rarity !== 'Boss' && !state.relics.includes(r.id) && (!rarityFilter || r.rarity === rarityFilter)
+  );
+  if (!pool.length) { addStars(50); return null; }
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  addRelic(pick.id);
+  return pick.id;
+}
+function giveRandomPotion() {
+  const idx = state.potions.findIndex(p => !p);
+  if (idx === -1) { toast('Drink belt is full!'); return false; }
+  const ids = Object.keys(POTIONS);
+  const pick = ids[Math.floor(Math.random() * ids.length)];
+  state.potions[idx] = pick;
+  toast(`Brewed: ${POTIONS[pick].name}`);
+  Sound.play('steam');
+  updateHUD();
+  return true;
+}
+function addStars(n) {
+  const bonus = hasRelic('gold_card') ? Math.round(n * 0.25) : 0;
+  state.stars += n + bonus;
+  updateHUD();
+}
+function changeHp(delta) {
+  state.hp = Math.max(0, Math.min(state.maxHp, state.hp + delta));
+  if (delta > 0) Sound.play('heal');
+  updateHUD();
+  if (state.hp <= 0 && state.screen !== 'gameover') {
+    finishRun(false);
+  }
+}
+function addCardToDeck(cardId, upgraded = false) {
+  state.deck.push(makeCard(cardId, upgraded));
+  updateHUD();
+}
+function upgradeRandomCard() {
+  const eligible = state.deck.filter(c => !c.upgraded && CARDS[c.id]?.up);
+  if (!eligible.length) return;
+  const pick = eligible[Math.floor(Math.random() * eligible.length)];
+  pick.upgraded = true;
+  toast(`Upgraded: ${CARDS[pick.id].name}+`);
+  Sound.play('buff');
+}
+function removeOneWeakCard() {
+  const idx = state.deck.findIndex(c => CARDS[c.id]?.type === 'Status');
+  if (idx >= 0) { state.deck.splice(idx, 1); return; }
+  const sIdx = state.deck.findIndex(c => c.id === 'strike' || c.id === 'defend');
+  if (sIdx >= 0) state.deck.splice(sIdx, 1);
+  updateHUD();
+}
+function randomCardFromPool(rarity = null, includeShared = true) {
+  const pool = Object.values(CARDS).filter(c => {
+    if (c.rarity === 'Starter' || c.type === 'Status' || c.hero === 'token') return false;
+    if (rarity && c.rarity !== rarity) return false;
+    return c.hero === state.heroId || (includeShared && c.hero === 'shared');
+  });
+  if (!pool.length) return 'caramel_frap';
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+function rollCardChoices(count = 3, isElite = false, isBoss = false) {
+  const picks = [];
+  let guard = 0;
+  while (picks.length < count && guard++ < 40) {
+    const r = Math.random();
+    let rarity = 'Common';
+    if (isBoss) rarity = r < 0.7 ? 'Rare' : 'Uncommon';
+    else if (isElite) rarity = r < 0.25 ? 'Rare' : r < 0.65 ? 'Uncommon' : 'Common';
+    else rarity = r < 0.08 ? 'Rare' : r < 0.36 ? 'Uncommon' : 'Common';
+    const cid = randomCardFromPool(rarity, true);
+    if (!picks.includes(cid)) picks.push(cid);
+  }
+  return picks.map(id => makeCard(id, state.act >= 3 && Math.random() < 0.18));
+}
+
+/* ============================================================
+   9. START RUN / FINISH RUN
+   ============================================================ */
+function startNewRun(heroId, shift = 0) {
+  const hero = HEROES.find(h => h.id === heroId) || HEROES[0];
+  state = {
+    heroId: hero.id,
+    heroName: hero.name,
+    shift,
+    act: 1,
+    hp: hero.maxHp,
+    maxHp: hero.maxHp,
+    stars: hero.stars,
+    relics: [hero.relic],
+    maxPotions: 3,
+    potions: [null, null, null],
+    deck: hero.starter.map(id => makeCard(id, false)),
+    map: generateActMap(1),
+    currentNodeId: null,
+    removeCost: 75,
+    screen: 'map',
+    stats: { enemiesKilled: 0, cardsPlayed: 0, floorsCleared: 0, bossesSlain: 0 },
+    shop: null,
+    event: null,
+    rewards: null,
+    startedAt: Date.now()
+  };
+  if (hero.id === 'gwen') giveRandomPotion();
+  meta.runs += 1;
+  saveMeta();
+  saveRun();
+  Sound.play('buff');
+  showScreen('map');
+}
+
+function finishRun(victory) {
+  Sound.play(victory ? 'victory' : 'defeat');
+  state.screen = victory ? 'victory' : 'gameover';
+  if (victory) {
+    meta.wins += 1;
+    if (state.shift >= meta.maxShift && meta.maxShift < 5) meta.maxShift = state.shift + 1;
+  }
+  meta.history.unshift({
+    hero: state.heroName,
+    act: state.act,
+    floor: state.stats.floorsCleared,
+    victory,
+    shift: state.shift,
+    date: new Date().toLocaleDateString()
+  });
+  meta.history = meta.history.slice(0, 12);
+  saveMeta();
+  clearSave();
+  renderCurrentScreen();
+}
+
+/* ============================================================
+   10. COMBAT ENGINE
+   ============================================================ */
+function startCombat(type) {
+  const enemies = getEncounterForAct(state.act, type, state.shift);
+  enemies.forEach(e => rollEnemyIntent(e));
+
+  combat = {
+    type,
+    enemies,
+    targetIdx: 0,
+    turn: 1,
+    energy: 3 + (hasRelic('golden_portafilter') ? 1 : 0),
+    maxEnergy: 3 + (hasRelic('golden_portafilter') ? 1 : 0),
+    block: 0,
+    charge: hasRelic('double_wall') ? 1 : 0,
+    cardsPlayedThisTurn: 0,
+    attacksPlayedThisTurn: 0,
+    skillsPlayedThisTurn: 0,
+    totalCardsThisCombat: 0,
+    draw: shuffle(state.deck.map(c => Object.assign({}, c))),
+    hand: [],
+    discard: [],
+    exhaust: [],
+    playerStatus: {},
+    busy: false
+  };
+
+  // Relic combat-start triggers
+  if (hasRelic('reusable_tumbler')) combat.block += 6;
+  if (hasRelic('apron_pin')) addStatus(combat.playerStatus, 'roast', 1);
+  if (hasRelic('french_press')) addStatus(combat.playerStatus, 'caffeineRush', 2);
+  if (hasRelic('digital_scale')) addStatus(combat.playerStatus, 'precision', 1);
+  if (hasRelic('milk_pitcher')) addStatus(combat.playerStatus, 'foam', 6);
+  if (hasRelic('extra_hot_sleeve')) addStatus(combat.playerStatus, 'thorns', 2);
+  if (hasRelic('barista_whistle')) enemies.forEach(e => addStatus(e.status, 'uncaffeinated', 1));
+  if (hasRelic('broken_blender')) enemies.forEach(e => dealDamageToEnemy(e, 7, false));
+  if (hasRelic('ceramic_mug')) { combat.block += 4; combat.charge = Math.min(4, combat.charge + 1); }
+  if (hasRelic('cold_foam_whisk')) { addStatus(combat.playerStatus, 'foam', 5); addStatus(combat.playerStatus, 'precision', 1); }
+  if (hasRelic('mocha_spoon')) { changeHp(4); addStatus(combat.playerStatus, 'caffeineRush', 1); }
+  if (hasRelic('nitro_tap')) { combat.energy += 1; }
+  if (hasRelic('barista_badge')) { addStatus(combat.playerStatus, 'roast', 1); addStatus(combat.playerStatus, 'precision', 1); }
+
+  const startDraw = 5 + (hasRelic('syphon_filter') ? 2 : 0) + (hasRelic('drive_thru_headset') ? 1 : 0);
+  drawCards(startDraw);
+  state.screen = 'combat';
+  renderCurrentScreen();
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function addStatus(obj, key, amt) {
+  obj[key] = (obj[key] || 0) + amt;
+  if (obj[key] <= 0) delete obj[key];
+}
+
+function drawCards(count) {
+  for (let i = 0; i < count; i++) {
+    if (combat.hand.length >= 10) break;
+    if (combat.draw.length === 0) {
+      if (combat.discard.length === 0) break;
+      combat.draw = shuffle(combat.discard);
+      combat.discard = [];
+      if (hasRelic('receipt_roll')) {
+        combat.block += 5;
+        spawnFloat('player', '+5 BLK', 'block');
+      }
+    }
+    const c = combat.draw.pop();
+    delete c.costOverride;
+    combat.hand.push(c);
+  }
+  Sound.play('card');
+}
+
+function gainCharge(amt) {
+  combat.charge += amt;
+  if (combat.charge >= 5) {
+    combat.charge -= 5;
+    combat.energy += 1;
+    Sound.play('overExtract');
+    shakeScreen(true);
+    toast('OVER-EXTRACT! 10 dmg to ALL & +1 Energy!');
+    spawnFloat('player', 'OVER-EXTRACT!', 'special');
+    combat.enemies.forEach(e => { if (!e.dead) dealDamageToEnemy(e, 10, false); });
+    checkVictory();
+  }
+}
+
+function calcAttackDmg(baseDmg, attackerStatus, targetStatus) {
+  let d = baseDmg + (attackerStatus.roast || 0) + (attackerStatus.caffeineRush || 0);
+  if (attackerStatus.decaf > 0) d *= 0.75;
+  if (attackerStatus.frost > 0) d *= 0.80;
+  if (targetStatus.frost > 0) d += 3;
+  if (targetStatus.uncaffeinated > 0) d *= 1.5;
+  return Math.max(0, Math.round(d));
+}
+
+function calcBlockGain(baseBlock) {
+  let b = baseBlock + (combat.playerStatus.precision || 0);
+  return Math.max(0, b);
+}
+
+function dealDamageToEnemy(enemy, rawDmg, isAttack = true) {
+  if (!enemy || enemy.dead) return;
+  let dmg = rawDmg;
+  if (isAttack && enemy.block > 0) {
+    const blocked = Math.min(enemy.block, dmg);
+    enemy.block -= blocked;
+    dmg -= blocked;
+  }
+  enemy.hp = Math.max(0, enemy.hp - dmg);
+  spawnFloat(enemy.uid, `-${rawDmg}`, isAttack && rawDmg >= 15 ? 'special' : 'dmg');
+  const el = document.querySelector(`[data-euid="${enemy.uid}"] .combatant-art`);
+  if (el) { el.classList.remove('hit-flash'); void el.offsetWidth; el.classList.add('hit-flash'); }
+
+  // Final Boss Phase Transitions!
+  if (enemy.isFinal && enemy.hp > 0) {
+    if (enemy.phase === 1 && enemy.hp <= enemy.maxHp * 0.66) {
+      enemy.phase = 2;
+      enemy.block += 24;
+      addStatus(enemy.status, 'roast', 3);
+      Sound.play('phase');
+      shakeScreen(true);
+      toast('TRAIN PHASE 2: Over-Extracted Rage! Minion summoned!'); showPhaseBanner('PHASE 2: OVER-EXTRACTED RAGE');
+      if (combat.enemies.filter(x => !x.dead).length < 3) {
+        const imp = createEnemy('minion_cup', 1, state.shift);
+        rollEnemyIntent(imp);
+        combat.enemies.push(imp);
+      }
+    } else if (enemy.phase === 2 && enemy.hp <= enemy.maxHp * 0.33) {
+      enemy.phase = 3;
+      enemy.block += 32;
+      addStatus(enemy.status, 'roast', 4);
+      addStatus(enemy.status, 'thorns', 4);
+      enemy.moves = [
+        { type: 'attack', dmg: 12, hits: 3 },
+        { type: 'debuff', uncaff: 2, status: 'burnt_grounds', dmg: 14 },
+        { type: 'attack', dmg: 32 }
+      ];
+      enemy.moveIdx = 0;
+      rollEnemyIntent(enemy);
+      Sound.play('phase');
+      shakeScreen(true);
+      toast('PHASE 3: THE LORD OF BURNT ESPRESSO!'); showPhaseBanner('PHASE 3: LORD OF BURNT ESPRESSO');
+    }
+  }
+
+  if (enemy.hp <= 0) {
+    enemy.dead = true;
+    state.stats.enemiesKilled += 1;
+    // retarget alive
+    const aliveIdx = combat.enemies.findIndex(e => !e.dead);
+    combat.targetIdx = aliveIdx >= 0 ? aliveIdx : 0;
+  }
+}
+
+function dealDamageToPlayer(rawDmg) {
+  let dmg = rawDmg;
+  if (combat.block > 0) {
+    const blocked = Math.min(combat.block, dmg);
+    combat.block -= blocked;
+    dmg -= blocked;
+  }
+  if (dmg > 0) {
+    state.hp = Math.max(0, state.hp - dmg);
+    spawnFloat('player', `-${dmg}`, 'dmg');
+    shakeScreen(dmg >= 14);
+    Sound.play(dmg >= 14 ? 'heavy' : 'attack');
+  } else {
+    spawnFloat('player', 'BLOCKED!', 'block');
+    Sound.play('block');
+  }
+  updateHUD();
+  if (state.hp <= 0) {
+    combat.busy = true;
+    setTimeout(() => finishRun(false), 450);
+  }
+}
+
+function playCard(handIndex) {
+  if (!combat || combat.busy) return;
+  const rawCard = combat.hand[handIndex];
+  if (!rawCard) return;
+  const c = getCardData(rawCard);
+  if (c.unplayable || c.effCost < 0 || c.effCost > combat.energy) {
+    toast(c.unplayable ? 'Card is unplayable!' : 'Not enough Energy!');
+    return;
+  }
+
+  let target = combat.enemies[combat.targetIdx];
+  if (!target || target.dead) {
+    const idx = combat.enemies.findIndex(e => !e.dead);
+    if (idx === -1) return;
+    combat.targetIdx = idx;
+    target = combat.enemies[idx];
+  }
+
+  combat.energy -= c.effCost;
+  combat.hand.splice(handIndex, 1);
+  combat.cardsPlayedThisTurn += 1;
+  combat.totalCardsThisCombat += 1;
+  state.stats.cardsPlayed += 1;
+
+  if (c.type === 'Attack') combat.attacksPlayedThisTurn += 1;
+  if (c.type === 'Skill') combat.skillsPlayedThisTurn += 1;
+
+  // Loyalty Stamp relic
+  if (hasRelic('loyalty_stamp') && combat.totalCardsThisCombat % 4 === 0) {
+    combat.energy += 1;
+    spawnFloat('player', '+1 ⚡', 'buff');
+  }
+  // Syphon Filter relic
+  if (hasRelic('syphon_filter') && c.type === 'Skill' && combat.skillsPlayedThisTurn === 2) {
+    addStatus(combat.playerStatus, 'roast', 1);
+    spawnFloat('player', '+1 Roast', 'buff');
+  }
+  // Caramel Drizzle Bottle relic
+  if (hasRelic('caramel_bottle') && c.type === 'Power') {
+    changeHp(6);
+    gainCharge(1);
+    spawnFloat('player', '+6 HP', 'heal');
+  }
+
+  // Trigger Karen Mode (enrage) on enemies when playing a Skill
+  if (c.type === 'Skill') {
+    combat.enemies.forEach(e => {
+      if (!e.dead && e.status.enrage) addStatus(e.status, 'roast', e.status.enrage);
+    });
+  }
+
+  // Damage
+  if (c.dmg || c.blockAsDmg) {
+    let base = (c.dmg || 0) + (c.blockAsDmg ? combat.block : 0);
+    if (c.comboDmg && combat.cardsPlayedThisTurn >= 3) base += c.comboDmg;
+    if (c.consumeChargeDmg) { base += combat.charge * c.consumeChargeDmg; combat.charge = 0; }
+    if (hasRelic('espresso_tamper') && c.effCost >= 2) base += 5;
+    if (hasRelic('double_wall') && c.type === 'Attack' && combat.attacksPlayedThisTurn % 3 === 0) base += 4;
+
+    const hits = c.hits || 1;
+    const pArt = document.querySelector('.combatant.player .combatant-art');
+    if (pArt) { pArt.classList.remove('lunge-right'); void pArt.offsetWidth; pArt.classList.add('lunge-right'); }
+
+    const targets = c.target === 'all' ? combat.enemies.filter(e => !e.dead) : [target];
+    const pStyle = c.frost ? 'frost' : (c.scald ? 'fire' : (c.makeCrumbs || state.heroId === 'dewy' ? 'blade' : 'espresso'));
+    targets.forEach(t => {
+      FX.projectile('.combatant.player .combatant-art', `[data-euid="${t.uid}"] .combatant-art`, pStyle);
+    });
+    for (let h = 0; h < hits; h++) {
+      targets.forEach(t => {
+        if (!t.dead) {
+          const d = calcAttackDmg(base, combat.playerStatus, t.status);
+          dealDamageToEnemy(t, d, true);
+        }
+      });
+    }
+    Sound.play(base >= 14 ? 'heavy' : 'attack');
+  }
+
+  // Block
+  if (c.doubleBlock) {
+    const gain = combat.block;
+    combat.block *= 2;
+    spawnFloat('player', `+${gain} BLK`, 'block');
+    Sound.play('block');
+  } else if (c.block) {
+    const b = calcBlockGain(c.block);
+    combat.block += b;
+    const pEl = document.querySelector('.combatant.player .combatant-art');
+    if (pEl) { const r = pEl.getBoundingClientRect(); FX.ring(r.left + r.width/2, r.top + r.height/2, '#5dade2', 78); }
+    spawnFloat('player', `+${b} BLK`, 'block');
+    Sound.play('block');
+  }
+
+  // Heal
+  if (c.heal) {
+    changeHp(c.heal);
+    spawnFloat('player', `+${c.heal} HP`, 'heal');
+  }
+  // Energy & Draw
+  if (c.energy) { combat.energy += c.energy; spawnFloat('player', `+${c.energy} ⚡`, 'buff'); }
+  if (c.charge) { gainCharge(c.charge); }
+  if (c.draw) drawCards(c.draw);
+
+  // Player buffs
+  if (c.roast) { addStatus(combat.playerStatus, 'roast', c.roast); spawnFloat('player', `+${c.roast} Roast`, 'buff'); Sound.play('buff'); }
+  if (c.precision) { addStatus(combat.playerStatus, 'precision', c.precision); spawnFloat('player', `+${c.precision} Prec`, 'buff'); Sound.play('buff'); }
+  if (c.rush) { addStatus(combat.playerStatus, 'caffeineRush', c.rush); spawnFloat('player', `+${c.rush} Rush`, 'buff'); Sound.play('buff'); }
+  if (c.foam) { addStatus(combat.playerStatus, 'foam', c.foam); spawnFloat('player', `+${c.foam} Foam`, 'block'); }
+  if (c.thorns) { addStatus(combat.playerStatus, 'thorns', c.thorns); Sound.play('buff'); }
+  if (c.plated) { addStatus(combat.playerStatus, 'plated', c.plated); Sound.play('buff'); }
+  if (c.crash) addStatus(combat.playerStatus, 'sugarCrash', c.crash);
+  if (c.cleanse) { delete combat.playerStatus.decaf; delete combat.playerStatus.uncaffeinated; delete combat.playerStatus.sugarCrash; }
+
+  // Debuffs on enemies
+  const debuffTargets = c.target === 'all' ? combat.enemies.filter(e => !e.dead) : [target];
+  debuffTargets.forEach(t => {
+    if (!t || t.dead) return;
+    if (c.uncaff) { addStatus(t.status, 'uncaffeinated', c.uncaff); Sound.play('debuff'); }
+    if (c.decaf) { addStatus(t.status, 'decaf', c.decaf); Sound.play('debuff'); }
+    if (c.scald) { addStatus(t.status, 'scald', c.scald); Sound.play('steam'); }
+    if (c.frost) { addStatus(t.status, 'frost', c.frost); Sound.play('debuff'); }
+  });
+
+  // Generators
+  if (c.makeCrumbs) {
+    for (let i = 0; i < c.makeCrumbs; i++) {
+      if (combat.hand.length < 10) combat.hand.push(makeCard('cake_pop_token', false));
+    }
+  }
+  if (c.makePotion) giveRandomPotion();
+
+  // Send card to Exhaust or Discard (Powers vanish from deck for combat)
+  if (c.type === 'Power') {
+    // stays in play
+  } else if (c.exhaust) {
+    combat.exhaust.push(rawCard);
+    if (hasRelic('display_tongs')) {
+      combat.block += 4;
+      const alive = combat.enemies.filter(e => !e.dead);
+      if (alive.length) dealDamageToEnemy(alive[Math.floor(Math.random() * alive.length)], 3, false);
+    }
+  } else {
+    combat.discard.push(rawCard);
+  }
+
+  if (!checkVictory()) renderCombat();
+}
+
+function usePotion(slotIdx) {
+  if (!combat || combat.busy) return;
+  const pid = state.potions[slotIdx];
+  if (!pid) return;
+  const mult = hasRelic('golden_shaker') ? 1.3 : 1.0;
+  state.potions[slotIdx] = null;
+  let target = combat.enemies[combat.targetIdx];
+  if (!target || target.dead) target = combat.enemies.find(e => !e.dead);
+
+  Sound.play('steam');
+  switch (pid) {
+    case 'double_espresso': combat.energy += 2; drawCards(1); toast('Double Espresso! +2 Energy, Draw 1'); break;
+    case 'iced_matcha': combat.block += Math.round(14 * mult); addStatus(combat.playerStatus, 'precision', 2); break;
+    case 'caramel_frap': combat.enemies.forEach(e => { if (!e.dead) { dealDamageToEnemy(e, Math.round(18 * mult), false); addStatus(e.status, 'scald', 2); } }); break;
+    case 'pink_drink': changeHp(Math.round(18 * mult)); spawnFloat('player', `+${Math.round(18 * mult)} HP`, 'heal'); break;
+    case 'cold_brew_conc': addStatus(combat.playerStatus, 'roast', 3); addStatus(combat.playerStatus, 'caffeineRush', 2); break;
+    case 'java_chip': if (target) { dealDamageToEnemy(target, Math.round(28 * mult), false); addStatus(target.status, 'uncaffeinated', 2); } break;
+    case 'sweet_cream': addStatus(combat.playerStatus, 'foam', Math.round(8 * mult)); combat.block += Math.round(10 * mult); break;
+    case 'psl_tonic': drawCards(4); combat.hand.forEach(c => { if (getCardData(c).effCost > 0) c.costOverride = Math.max(0, getCardData(c).effCost - 1); }); break;
+    case 'chai_calm': delete combat.playerStatus.decaf; delete combat.playerStatus.uncaffeinated; delete combat.playerStatus.sugarCrash; combat.enemies.forEach(e => { if (!e.dead) addStatus(e.status, 'decaf', 2); }); break;
+    case 'dragon_drink': gainCharge(3); for (let i = 0; i < 2; i++) { const a = combat.enemies.filter(e => !e.dead); if (a.length) dealDamageToEnemy(a[Math.floor(Math.random() * a.length)], Math.round(10 * mult), false); } break;
+    case 'strawberry_acai': addStatus(combat.playerStatus, 'caffeineRush', 2); combat.energy += 1; drawCards(2); break;
+    case 'london_fog': combat.block += Math.round(18 * mult); combat.enemies.forEach(e => { if (!e.dead) addStatus(e.status, 'frost', 2); }); break;
+  }
+  updateHUD();
+  if (!checkVictory()) renderCombat();
+}
+
+function rollEnemyIntent(enemy) {
+  const m = enemy.moves[enemy.moveIdx % enemy.moves.length];
+  enemy.moveIdx += 1;
+  enemy.intent = Object.assign({}, m);
+}
+
+function endTurn() {
+  if (!combat || combat.busy) return;
+  combat.busy = true;
+
+  // Player end-of-turn effects
+  if (combat.playerStatus.plated) combat.block += combat.playerStatus.plated;
+  if (combat.playerStatus.sugarCrash) {
+    dealDamageToPlayer(combat.playerStatus.sugarCrash);
+    addStatus(combat.playerStatus, 'sugarCrash', -1);
+  }
+  if (state.hp <= 0) return;
+
+  // Discard hand
+  combat.discard.push(...combat.hand);
+  combat.hand = [];
+  renderCombat();
+
+  // Enemy turns sequentially
+  const alive = combat.enemies.filter(e => !e.dead);
+  let delay = 220;
+
+  alive.forEach(enemy => {
+    setTimeout(() => {
+      if (enemy.dead || state.hp <= 0) return;
+      enemy.block = 0;
+
+      // Scald DoT
+      if (enemy.status.scald) {
+        dealDamageToEnemy(enemy, enemy.status.scald, false);
+        addStatus(enemy.status, 'scald', -1);
+        Sound.play('steam');
+      }
+      if (enemy.dead) { checkVictory(); return; }
+      if (enemy.status.ritual) addStatus(enemy.status, 'roast', enemy.status.ritual);
+      if (enemy.status.plated) enemy.block += enemy.status.plated;
+
+      const mv = enemy.intent;
+      if (mv) {
+        const el = document.querySelector(`[data-euid="${enemy.uid}"] .combatant-art`);
+        if (mv.dmg) {
+          if (el) { el.classList.remove('lunge-left'); void el.offsetWidth; el.classList.add('lunge-left'); FX.projectile(el, '.combatant.player .combatant-art', 'enemy'); }
+          const hits = mv.hits || 1;
+          for (let h = 0; h < hits; h++) {
+            const d = calcAttackDmg(mv.dmg, enemy.status, combat.playerStatus);
+            dealDamageToPlayer(d);
+            if (combat.playerStatus.thorns && !enemy.dead) {
+              dealDamageToEnemy(enemy, combat.playerStatus.thorns, false);
+            }
+          }
+        }
+        if (mv.block) enemy.block += mv.block;
+        if (mv.roast) addStatus(enemy.status, 'roast', mv.roast);
+        if (mv.plated) addStatus(enemy.status, 'plated', mv.plated);
+        if (mv.uncaff) addStatus(combat.playerStatus, 'uncaffeinated', mv.uncaff);
+        if (mv.decaf) addStatus(combat.playerStatus, 'decaf', mv.decaf);
+        if (mv.status) combat.discard.push(makeCard(mv.status, false));
+      }
+
+      // Decay enemy debuffs
+      if (enemy.status.uncaffeinated) addStatus(enemy.status, 'uncaffeinated', -1);
+      if (enemy.status.decaf) addStatus(enemy.status, 'decaf', -1);
+      if (enemy.status.frost) addStatus(enemy.status, 'frost', -1);
+
+      rollEnemyIntent(enemy);
+      if (!checkVictory()) renderCombat();
+    }, delay);
+    delay += 380;
+  });
+
+  // Next Player Turn
+  setTimeout(() => {
+    if (state.hp <= 0 || checkVictory()) return;
+    combat.turn += 1;
+    // Block retain logic
+    let retainCap = (combat.playerStatus.foam || 0) + (hasRelic('insulated_tumbler') ? 8 : 0);
+    combat.block = Math.min(combat.block, retainCap);
+
+    // Oatmilk Carton Turn 2
+    if (combat.turn === 2 && hasRelic('oatmilk_carton')) {
+      combat.block += 10;
+      addStatus(combat.playerStatus, 'precision', 1);
+      spawnFloat('player', '+10 BLK', 'block');
+    }
+
+    // Decay player debuffs
+    if (combat.playerStatus.uncaffeinated) addStatus(combat.playerStatus, 'uncaffeinated', -1);
+    if (combat.playerStatus.decaf) addStatus(combat.playerStatus, 'decaf', -1);
+
+    combat.energy = combat.maxEnergy;
+    combat.cardsPlayedThisTurn = 0;
+    combat.attacksPlayedThisTurn = 0;
+    combat.skillsPlayedThisTurn = 0;
+
+    const bonusDraw = ((combat.playerStatus.caffeineRush || 0) >= 3 ? 1 : 0) + (hasRelic('drive_thru_headset') ? 1 : 0);
+    drawCards(5 + bonusDraw);
+    combat.busy = false;
+    renderCombat();
+  }, delay + 180);
+}
+
+function checkVictory() {
+  if (!combat) return false;
+  if (combat.enemies.every(e => e.dead)) {
+    combat.busy = true;
+    if (hasRelic('tip_jar')) changeHp(5);
+    const isBoss = combat.type === 'boss';
+    const isElite = combat.type === 'elite';
+
+    if (isBoss) {
+      state.stats.bossesSlain += 1;
+      if (hasRelic('black_card')) addStars(30);
+      if (state.act === 4) {
+        setTimeout(() => finishRun(true), 600);
+        return true;
+      }
+    }
+
+    const baseStars = isBoss ? 95 : isElite ? 52 : 22;
+    const starsReward = baseStars + Math.floor(Math.random() * 14);
+    const rewards = {
+      stars: starsReward,
+      cards: rollCardChoices(3, isElite, isBoss),
+      relic: (isElite || isBoss) ? (isBoss ? 'golden_portafilter' : null) : null,
+      randomRelic: isElite,
+      potion: Math.random() < (isElite ? 0.8 : 0.42) ? Object.keys(POTIONS)[Math.floor(Math.random() * Object.keys(POTIONS).length)] : null,
+      isBoss
+    };
+    if (isBoss && state.relics.includes('golden_portafilter')) rewards.relic = null;
+
+    state.rewards = rewards;
+    state.screen = 'reward';
+    Sound.play('victory');
+    saveRun();
+    setTimeout(() => renderCurrentScreen(), 420);
+    return true;
+  }
+  return false;
+}
+
+/* ============================================================
+   11. UI RENDERING HELPERS
+   ============================================================ */
+function toast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+const FX = {
+  canvas: null, ctx: null, parts: [], projs: [], rings: [], raf: null,
+  init() {
+    this.canvas = document.getElementById('fx-canvas');
+    if (!this.canvas) return;
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  },
+  resize() {
+    if (!this.canvas) return;
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
+  },
+  burst(x, y, color = '#ffd54f', count = 16, speed = 5) {
+    if (!this.ctx) this.init();
+    if (!this.ctx) return;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.35 + Math.random() * 0.95) * speed;
+      this.parts.push({
+        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
+        r: 2 + Math.random() * 4.5, life: 1, decay: 0.022 + Math.random() * 0.028, color
+      });
+    }
+    this.ensureLoop();
+  },
+  ring(x, y, color = '#5dade2', maxR = 72) {
+    if (!this.ctx) this.init();
+    if (!this.ctx) return;
+    this.rings.push({ x, y, r: 10, maxR, life: 1, color });
+    this.ensureLoop();
+  },
+  projectile(fromSel, toSel, style = 'espresso', onHit = null) {
+    if (!this.ctx) this.init();
+    const fEl = typeof fromSel === 'string' ? document.querySelector(fromSel) : fromSel;
+    const tEl = typeof toSel === 'string' ? document.querySelector(toSel) : toSel;
+    if (!this.ctx || !fEl || !tEl) { if (onHit) onHit(); return; }
+    const fr = fEl.getBoundingClientRect(), tr = tEl.getBoundingClientRect();
+    const sx = fr.left + fr.width / 2, sy = fr.top + fr.height * 0.42;
+    const ex = tr.left + tr.width / 2, ey = tr.top + tr.height * 0.42;
+    const palette = {
+      espresso: '#ffd54f',
+      frost: '#5dade2',
+      fire: '#ff6b35',
+      blade: '#efd08a',
+      enemy: '#ff4757'
+    };
+    this.projs.push({
+      sx, sy, ex, ey, t: 0, dur: 0.22, color: palette[style] || '#ffd54f', style, onHit, arc: style === 'enemy' ? -38 : -54
+    });
+    this.ensureLoop();
+  },
+  ensureLoop() {
+    if (!this.raf) this.raf = requestAnimationFrame(() => this.loop());
+  },
+  loop() {
+    if (!this.ctx) return;
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // Expanding shockwave rings
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const rg = this.rings[i];
+      rg.r += (rg.maxR - rg.r) * 0.16 + 1.5;
+      rg.life -= 0.045;
+      if (rg.life <= 0) { this.rings.splice(i, 1); continue; }
+      this.ctx.save();
+      this.ctx.globalAlpha = Math.max(0, rg.life);
+      this.ctx.strokeStyle = rg.color;
+      this.ctx.lineWidth = 4 * rg.life;
+      this.ctx.beginPath();
+      this.ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+
+    // Glowing projectile arcs
+    for (let i = this.projs.length - 1; i >= 0; i--) {
+      const p = this.projs[i];
+      p.t += 0.055;
+      const u = Math.min(1, p.t / p.dur);
+      const x = p.sx + (p.ex - p.sx) * u;
+      const y = p.sy + (p.ey - p.sy) * u + Math.sin(u * Math.PI) * p.arc;
+      // Trail spark
+      this.parts.push({ x, y, vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, r: 3.5, life: 0.7, decay: 0.07, color: p.color });
+      this.ctx.save();
+      this.ctx.shadowColor = p.color;
+      this.ctx.shadowBlur = 18;
+      this.ctx.fillStyle = '#fff';
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, p.style === 'blade' ? 9 : 7, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.fillStyle = p.color;
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, p.style === 'blade' ? 14 : 11, 0, Math.PI * 2);
+      this.ctx.globalAlpha = 0.55;
+      this.ctx.fill();
+      this.ctx.restore();
+      if (u >= 1) {
+        this.ring(p.ex, p.ey, p.color, 64);
+        this.burst(p.ex, p.ey, p.color, 18, 6.2);
+        if (p.onHit) p.onHit();
+        this.projs.splice(i, 1);
+      }
+    }
+
+    // Particles
+    for (let i = this.parts.length - 1; i >= 0; i--) {
+      const p = this.parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.13; p.life -= p.decay;
+      if (p.life <= 0) { this.parts.splice(i, 1); continue; }
+      this.ctx.globalAlpha = Math.max(0, p.life);
+      this.ctx.fillStyle = p.color;
+      this.ctx.beginPath();
+      this.ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+    this.ctx.globalAlpha = 1;
+    if (this.parts.length || this.projs.length || this.rings.length) this.raf = requestAnimationFrame(() => this.loop());
+    else this.raf = null;
+  }
+};
+
+function showPhaseBanner(text) {
+  const b = document.createElement('div');
+  b.className = 'phase-banner';
+  b.textContent = text;
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 2200);
+}
+
+function shakeScreen(big = false) {
+  const app = document.getElementById('app');
+  if (!app) return;
+  app.classList.remove('shake-sm', 'shake-lg');
+  void app.offsetWidth;
+  app.classList.add(big ? 'shake-lg' : 'shake-sm');
+}
+
+function spawnFloat(anchorId, text, cls = 'dmg') {
+  let targetEl = anchorId === 'player'
+    ? document.querySelector('.combatant.player')
+    : document.querySelector(`[data-euid="${anchorId}"]`);
+  const rect = targetEl ? targetEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+  const div = document.createElement('div');
+  div.className = `float-num ${cls}`;
+  div.textContent = text;
+  div.style.left = (rect.left + rect.width / 2 + (Math.random() - 0.5) * 30) + 'px';
+  div.style.top = (rect.top + 18) + 'px';
+  document.body.appendChild(div);
+  setTimeout(() => div.remove(), 980);
+  const fxCol = cls === 'block' ? '#5dade2' : cls === 'heal' ? '#58d68d' : cls === 'special' ? '#ffd54f' : cls === 'buff' ? '#f7dc6f' : '#ff6b6b';
+  FX.burst(rect.left + rect.width / 2, rect.top + 38, fxCol, cls === 'special' ? 22 : 10, cls === 'special' ? 7 : 4.2);
+}
+
+function openModal(title, htmlContent) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = htmlContent;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function updateHUD() {
+  const top = document.getElementById('topbar');
+  const sub = document.getElementById('hud-bar-sub');
+  const show = state && state.screen !== 'title' && state.screen !== 'select';
+  top.classList.toggle('active', !!show);
+  sub.classList.toggle('active', !!show);
+  if (!show) return;
+
+  document.getElementById('hud-hero-name').textContent = state.heroName;
+  document.getElementById('hud-hp').innerHTML = `${ICO.hp(12)} ${state.hp}/${state.maxHp}`;
+  document.getElementById('hud-stars').innerHTML = `${ICO.star(12)} ${state.stars}`;
+  const node = state.map.find(n => n.id === state.currentNodeId);
+  const fl = node ? node.floor + 1 : 0;
+  document.getElementById('hud-floor').textContent = `Act ${state.act} · Fl ${fl}/${ACTS[state.act - 1].floors}`;
+  document.getElementById('hud-deck-cnt').textContent = state.deck.length;
+
+  const sh = document.getElementById('hud-shift');
+  if (state.shift > 0) { sh.style.display = 'inline-flex'; sh.textContent = `Shift ${state.shift}`; }
+  else sh.style.display = 'none';
+
+  // Relics
+  const rStrip = document.getElementById('relics-strip');
+  rStrip.innerHTML = state.relics.map(id => {
+    const r = RELICS[id];
+    return r ? `<div class="relic-chip" title="${r.name}: ${r.desc}" data-relic="${id}">${ICO.gem(13)}</div>` : '';
+  }).join('');
+  rStrip.querySelectorAll('.relic-chip').forEach(el => {
+    el.addEventListener('click', () => {
+      const r = RELICS[el.dataset.relic];
+      if (r) openModal(`${r.icon} ${r.name}`, `<p style="font-size:15px;line-height:1.5">${r.desc}</p><p style="color:var(--sb-gold-bright);font-size:12px">Rarity: ${r.rarity}</p>`);
+    });
+  });
+
+  // Potions
+  const pStrip = document.getElementById('potions-strip');
+  pStrip.innerHTML = state.potions.map((pid, idx) => {
+    if (!pid) return `<div class="potion-slot" title="Empty Drink Slot"></div>`;
+    const p = POTIONS[pid];
+    return `<div class="potion-slot filled" data-pidx="${idx}" title="${p.name}: ${p.desc}">${ICO.flask(14)}</div>`;
+  }).join('');
+  pStrip.querySelectorAll('.potion-slot.filled').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.pidx);
+      const pid = state.potions[idx];
+      const p = POTIONS[pid];
+      if (!p) return;
+      if (state.screen === 'combat') {
+        usePotion(idx);
+      } else {
+        openModal(`${p.icon} ${p.name}`, `<p>${p.desc}</p><p style="color:var(--sb-muted);font-size:12px">Drink slots can be used during combat.</p><button class="btn-danger" id="discard-pot">Discard Drink</button>`);
+        document.getElementById('discard-pot')?.addEventListener('click', () => {
+          state.potions[idx] = null; closeModal(); updateHUD(); saveRun();
+        });
+      }
+    });
+  });
+}
+
+function renderCardHTML(cardObj, extraClass = '') {
+  const c = getCardData(cardObj);
+  const canAfford = !combat || state.screen !== 'combat' || (!c.unplayable && c.effCost >= 0 && c.effCost <= combat.energy);
+  const costText = c.effCost < 0 ? 'X' : c.effCost;
+  const costCls = c.costOverride !== undefined && c.costOverride < c.cost ? 'reduced' : (c.unplayable ? 'unplayable-cost' : '');
+  const stateCls = state.screen === 'combat' && !extraClass ? (canAfford ? 'playable' : 'unplayable') : '';
+  return `<div class="card type-${c.type} rarity-${c.rarity} ${c.upgraded ? 'upgraded' : ''} ${stateCls} ${extraClass}">
+    <div class="card-cost ${costCls}">${costText}</div>
+    <div class="card-name">${c.displayName}</div>
+    <div class="card-art">${FANTASY_ART.cardIllustration(c.id, c.icon, c.type, c.name)}</div>
+    <div class="card-type-pill">${c.type}</div>
+    <div class="card-desc">${c.desc(c)}</div>
+    <div class="card-rarity-dot"></div>
+  </div>`;
+}
+
+function showScreen(scr) {
+  if (state) state.screen = scr;
+  updateHUD();
+  renderCurrentScreen();
+}
+
+function renderCurrentScreen() {
+  updateHUD();
+  const v = document.getElementById('main-view');
+  if (!state) { renderTitle(v); return; }
+  switch (state.screen) {
+    case 'title': renderTitle(v); break;
+    case 'select': renderSelect(v); break;
+    case 'map': renderMap(v); break;
+    case 'combat': renderCombat(v); break;
+    case 'reward': renderReward(v); break;
+    case 'rest': renderRest(v); break;
+    case 'shop': renderShop(v); break;
+    case 'event': renderEvent(v); break;
+    case 'treasure': renderTreasure(v); break;
+    case 'victory': renderEndScreen(v, true); break;
+    case 'gameover': renderEndScreen(v, false); break;
+    default: renderMap(v);
+  }
+}
+
+/* ============================================================
+   12. SCREEN RENDERERS
+   ============================================================ */
+function renderTitle(v) {
+  const canCont = hasSave();
+  v.innerHTML = `<div class="title-hero-bg">${FANTASY_ART.titleBackdrop()}</div>
+  <div class="screen-title">
+    <div class="title-card-panel">
+      <div class="title-hero-showcase">
+        <div class="title-mini-hero"><img src="${ART_PATHS.damien}" alt="Damien" title="Damien — Espresso Striker"/></div>
+        <div class="title-mini-hero"><img src="${ART_PATHS.shon}" alt="Shon" title="Shon — Cold Brew Tank"/></div>
+        <div class="title-mini-hero"><img src="${ART_PATHS.gwen}" alt="Gwen" title="Gwen — Frappuccino Alchemist"/></div>
+        <div class="title-mini-hero"><img src="${ART_PATHS.dewy}" alt="Dewy" title="Dewy — Bakery Tactician"/></div>
+      </div>
+      <h1 class="title-h1">Siren's Spire</h1>
+      <div class="title-sub">A Starbucks Fantasy Deck-Building Roguelike</div>
+      <p style="max-width:520px;font-size:13.5px;color:#d6e5de;line-height:1.5;margin:0">
+        Ascend 4 enchanted Acts from the <strong>Morning Rush Drive-Thru</strong> to <strong>The Burnt Bean Citadel</strong>.
+        Master synergistic coffee cards, trade with <strong>Joel the Mystic Merchant</strong>, and dethrone <strong>Baron Corporate Malfeasance</strong>.
+      </p>
+      <div class="title-shift-pill">
+        <span>Shift Difficulty: <strong>${selectedShift}</strong></span>
+        <button class="hud-btn" id="t-shift-dec" ${selectedShift <= 0 ? 'disabled' : ''} style="padding:2px 8px">−</button>
+        <button class="hud-btn" id="t-shift-inc" ${selectedShift >= meta.maxShift ? 'disabled' : ''} style="padding:2px 8px">+</button>
+        <button class="hud-btn" id="t-audio-toggle" style="padding:2px 9px">${Sound.muted ? 'Muted' : 'Sound On'}</button>
+      </div>
+      <div class="title-actions">
+        ${canCont ? `<button class="btn-gold" id="btn-continue">Continue Run</button>` : ''}
+        <button class="btn-primary" id="btn-new-run">New Campaign</button>
+        <button class="btn-secondary" id="btn-compendium">Compendium</button>
+        <button class="btn-secondary" id="btn-howto">How to Play</button>
+        <button class="btn-secondary" id="btn-stats">Run History</button>
+      </div>
+      <div style="font-size:12px;color:var(--sb-muted);margin-top:4px">
+        Wins: ${meta.wins} · Campaigns: ${meta.runs} · Unlocked Shift: ${meta.maxShift} · ${Object.keys(CARDS).length} Cards · ${Object.keys(RELICS).length} Relics
+      </div>
+    </div>
+  </div>`;
+
+  // Ambient floating steam/ember particles on the Title Screen
+  FX.burst(window.innerWidth * 0.5, window.innerHeight * 0.65, '#efd08a', 14, 2.2);
+
+  document.getElementById('t-shift-dec').addEventListener('click', () => { if (selectedShift > 0) { selectedShift--; renderTitle(v); } });
+  document.getElementById('t-shift-inc').addEventListener('click', () => { if (selectedShift < meta.maxShift) { selectedShift++; renderTitle(v); } });
+  document.getElementById('t-audio-toggle').addEventListener('click', () => { Sound.toggle(); renderTitle(v); });
+  document.getElementById('btn-new-run').addEventListener('click', () => {
+    Sound.init();
+    state = { screen: 'select' };
+    renderSelect(v);
+  });
+  document.getElementById('btn-continue')?.addEventListener('click', () => {
+    Sound.init();
+    if (loadRun()) {
+      if (state.screen === 'combat') state.screen = 'map';
+      renderCurrentScreen();
+    }
+  });
+  document.getElementById('btn-compendium').addEventListener('click', () => openCompendiumModal('cards'));
+  document.getElementById('btn-howto').addEventListener('click', () => {
+    openModal('How to Play — Siren\'s Spire', `<div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5;color:#e5efe9">
+      <p><strong>1. Build Your Deck:</strong> Each turn you have Energy (BREW) to play Attacks, Skills, and Powers. Block resets at the start of your next turn unless retained by <em>Steamed Foam</em> or Shon's Tumbler.</p>
+      <p><strong>2. Watch Enemy Intents:</strong> Floating icons above enemies telegraph their next move (Attack, Multi-Attack, Block, Buff, Debuff). Click an enemy to target it before playing single-target cards.</p>
+      <p><strong>3. Espresso Charge & Combos:</strong> Filling all 5 Charge pips triggers <strong>Over-Extract!</strong> (auto-deals 10 damage to ALL enemies and grants +1 Energy). Playing 3+ cards in a turn activates <em>Combo</em> bonuses.</p>
+      <p><strong>4. Key Status Effects:</strong> <em>Roast</em> (+Attack dmg), <em>Precision</em> (+Block), <em>Caffeine Rush</em> (+Attack dmg & extra draw at 3+), <em>Scald</em> (DoT), <em>Frost</em> (-20% dmg & +3 dmg taken), <em>Uncaffeinated</em> (+50% dmg taken), <em>Decaf</em> (-25% dmg dealt).</p>
+      <p><strong>5. Controls:</strong> Click cards to play, or use keyboard keys <strong>1–9</strong> to play cards and <strong>E</strong> to End Turn. Click the Drink slots in the top bar during combat to use potions. Your run auto-saves to your browser!</p>
+    </div>`);
+  });
+  document.getElementById('btn-stats').addEventListener('click', () => {
+    const rows = meta.history.length
+      ? meta.history.map(h => `<div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,0.08);font-size:13px">
+          <span><strong>${h.hero}</strong> · Shift ${h.shift}</span>
+          <span>Act ${h.act} · Fl ${h.floor}</span>
+          <span style="color:${h.victory ? '#58d68d' : '#ff8a80'};font-weight:800">${h.victory ? 'VICTORY' : 'DEFEAT'}</span>
+        </div>`).join('')
+      : `<p style="color:var(--sb-muted)">No completed runs yet. Clock in for your first shift!</p>`;
+    openModal('Run History & Stats', `<div style="display:flex;gap:14px;margin-bottom:12px;font-weight:700"><span>VICTORY Wins: ${meta.wins}</span><span>BREW Runs: ${meta.runs}</span><span>TRAIN Max Shift: ${meta.maxShift}</span></div>${rows}`);
+  });
+}
+
+function openCompendiumModal(tab = 'cards') {
+  const renderTab = t => {
+    let body = '';
+    if (t === 'cards') {
+      const list = Object.values(CARDS).filter(c => c.hero !== 'token');
+      body = `<div class="cards-row">${list.map(c => renderCardHTML(makeCard(c.id, false))).join('')}</div>`;
+    } else if (t === 'relics') {
+      body = `<div class="comp-grid">${Object.values(RELICS).map(r => `<div class="comp-item"><strong>${r.icon} ${r.name}</strong> <span style="opacity:0.7;font-size:11px">(${r.rarity})</span><br>${r.desc}</div>`).join('')}</div>`;
+    } else {
+      body = `<div class="comp-grid">${Object.values(POTIONS).map(p => `<div class="comp-item"><strong>${p.icon} ${p.name}</strong><br>${p.desc}</div>`).join('')}</div>`;
+    }
+    openModal('Card, Relic & Drink Compendium', `
+      <div class="comp-tabs">
+        <button class="comp-tab ${t === 'cards' ? 'active' : ''}" data-ct="cards">Cards (${Object.keys(CARDS).length - 1})</button>
+        <button class="comp-tab ${t === 'relics' ? 'active' : ''}" data-ct="relics">Relics (${Object.keys(RELICS).length})</button>
+        <button class="comp-tab ${t === 'potions' ? 'active' : ''}" data-ct="potions">Drinks (${Object.keys(POTIONS).length})</button>
+      </div>
+      ${body}
+    `);
+    document.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => renderTab(b.dataset.ct)));
+  };
+  renderTab(tab);
+}
+
+function renderSelect(v) {
+  v.innerHTML = `<div class="screen-select">
+    <h2 class="section-heading">Clock In — Choose Your Barista</h2>
+    <p class="section-sub">Each hero starts with a unique 10-card deck, signature Relic, and custom card pool.</p>
+    <div class="hero-grid">
+      ${HEROES.map(h => `
+        <div class="hero-card ${selectedHeroId === h.id ? 'selected' : ''}" data-hid="${h.id}">
+          <div class="hero-avatar">${SVG.hero(h.id)}</div>
+          <h3 class="hero-name">${h.name}</h3>
+          <div class="hero-title">${h.title}</div>
+          <div class="hero-stats">
+            <span style="color:#ff8a80">HP ${h.maxHp}</span>
+            <span style="color:var(--sb-gold-bright)">STARS ${h.stars}</span>
+          </div>
+          <div class="hero-desc">${h.desc}</div>
+          <div class="hero-relic-tag">${RELICS[h.relic].icon} <strong>${RELICS[h.relic].name}</strong><br><span style="opacity:0.85">${RELICS[h.relic].desc}</span></div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="shift-bar">
+      <div>
+        <strong style="color:var(--sb-gold-bright)">Shift Difficulty: ${selectedShift}</strong>
+        <div style="font-size:11px;color:var(--sb-muted)">${selectedShift === 0 ? 'Standard Run' : `+${selectedShift * 8}% Enemy HP, +${selectedShift * 6}% Damage`}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="hud-btn" id="shift-dec" ${selectedShift <= 0 ? 'disabled' : ''}>−</button>
+        <button class="hud-btn" id="shift-inc" ${selectedShift >= meta.maxShift ? 'disabled' : ''}>+</button>
+        <button class="btn-secondary" id="btn-back-title">Back</button>
+        <button class="btn-primary" id="btn-embark">Start Shift →</button>
+      </div>
+    </div>
+  </div>`;
+
+  v.querySelectorAll('.hero-card').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedHeroId = el.dataset.hid;
+      Sound.play('card');
+      renderSelect(v);
+    });
+  });
+  document.getElementById('shift-dec').addEventListener('click', () => { if (selectedShift > 0) { selectedShift--; renderSelect(v); } });
+  document.getElementById('shift-inc').addEventListener('click', () => { if (selectedShift < meta.maxShift) { selectedShift++; renderSelect(v); } });
+  document.getElementById('btn-back-title').addEventListener('click', () => { state = null; renderTitle(v); });
+  document.getElementById('btn-embark').addEventListener('click', () => startNewRun(selectedHeroId, selectedShift));
+}
+
+function renderMap(v) {
+  const actDef = ACTS[state.act - 1];
+  const nodes = state.map;
+  const maxFloor = actDef.floors - 1;
+  const rowH = 66;
+  const totalH = (maxFloor + 1) * rowH + 34;
+
+  const curNode = nodes.find(n => n.id === state.currentNodeId);
+  const reachableIds = curNode ? curNode.next : nodes.filter(n => n.floor === 0).map(n => n.id);
+
+  const iconFor = { combat: ICO.sword(18), elite: ICO.skull(18), rest: ICO.rest(18), shop: ICO.shop(18), event: ICO.question(18), treasure: ICO.chest(18), boss: ICO.crown(26) };
+  const labelFor = { combat: 'Encounter', elite: 'Elite', rest: 'Breakroom', shop: "Joel's Shop", event: 'Event', treasure: 'Supply Closet', boss: 'Boss' };
+
+  const yOf = f => totalH - 36 - f * rowH;
+
+  let linesSvg = '';
+  nodes.forEach(n => {
+    n.next.forEach(nid => {
+      const target = nodes.find(x => x.id === nid);
+      if (!target) return;
+      const isActive = (curNode && curNode.id === n.id) || (n.visited && target.visited);
+      const color = isActive ? '#efd08a' : 'rgba(242,240,235,0.22)';
+      const width = isActive ? 3 : 2;
+      linesSvg += `<line x1="${n.x}%" y1="${yOf(n.floor)}" x2="${target.x}%" y2="${yOf(target.floor)}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${isActive ? '0' : '5 5'}"/>`;
+    });
+  });
+
+  let floorLabels = '';
+  for (let f = 0; f <= maxFloor; f++) {
+    floorLabels += `<div class="node-floor-label" style="top:${yOf(f)}px">F${f + 1}</div>`;
+  }
+
+  v.innerHTML = `<div class="screen-map">
+    <div class="act-banner">
+      <div>
+        <h2>Act ${actDef.id}: ${actDef.name}</h2>
+        <div style="font-size:12px;color:#cfe0d8">${actDef.subtitle} · ${actDef.floors} Floors</div>
+      </div>
+      <div class="map-legend">
+        <span>${ICO.sword(12)} Battle</span><span>${ICO.skull(12)} Elite</span><span>${ICO.rest(12)} Breakroom</span><span>${ICO.shop(12)} Joel</span><span>${ICO.question(12)} Event</span><span>${ICO.chest(12)} Treasure</span><span>${ICO.crown(12)} Boss</span>
+      </div>
+    </div>
+    <div class="map-container">
+      <div class="map-inner" style="height:${totalH}px">
+        <svg class="map-svg" viewBox="0 0 100 ${totalH}" preserveAspectRatio="none" style="width:100%;height:${totalH}px">
+          ${nodes.map(n => n.next.map(nid => {
+            const t = nodes.find(x => x.id === nid);
+            if (!t) return '';
+            const isActive = (curNode && curNode.id === n.id) || (n.visited && t.visited);
+            return `<line x1="${n.x}" y1="${yOf(n.floor)}" x2="${t.x}" y2="${yOf(t.floor)}" stroke="${isActive ? '#efd08a' : 'rgba(242,240,235,0.22)'}" stroke-width="${isActive ? 0.7 : 0.45}" stroke-dasharray="${isActive ? '0' : '1.6 1.2'}"/>`;
+          }).join('')).join('')}
+        </svg>
+        ${floorLabels}
+        ${nodes.map(n => {
+          const isCur = n.id === state.currentNodeId;
+          const isReach = reachableIds.includes(n.id);
+          const cls = isCur ? 'current' : n.visited ? 'visited' : isReach ? 'reachable' : 'locked';
+          return `<button class="map-node ${n.type} ${cls}" style="left:${n.x}%;top:${yOf(n.floor)}px" data-nid="${n.id}" title="Floor ${n.floor + 1}: ${labelFor[n.type]}">
+            <span>${iconFor[n.type]}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  v.querySelectorAll('.map-node.reachable').forEach(el => {
+    el.addEventListener('click', () => enterNode(el.dataset.nid));
+  });
+}
+
+function enterNode(nodeId) {
+  const node = state.map.find(n => n.id === nodeId);
+  if (!node) return;
+  node.visited = true;
+  state.currentNodeId = node.id;
+  state.stats.floorsCleared += 1;
+  saveRun();
+  Sound.play('card');
+
+  switch (node.type) {
+    case 'combat': startCombat('combat'); break;
+    case 'elite': startCombat('elite'); break;
+    case 'boss': startCombat('boss'); break;
+    case 'rest': state.screen = 'rest'; renderCurrentScreen(); break;
+    case 'shop': openJoelShop(); break;
+    case 'event': openEvent(); break;
+    case 'treasure': state.screen = 'treasure'; renderCurrentScreen(); break;
+  }
+}
+
+function renderCombat(v = document.getElementById('main-view')) {
+  if (!combat) return;
+  const actDef = ACTS[state.act - 1];
+  const chargePips = [0, 1, 2, 3, 4].map(i => `<div class="charge-pip ${i < combat.charge ? 'filled' : ''}"></div>`).join('');
+
+  const pStatuses = Object.entries(combat.playerStatus).map(([k, val]) => {
+    const info = STATUS_INFO[k] || { label: k, icon: '•', cls: 'pos', desc: '' };
+    return `<span class="status-chip ${info.cls}" title="${info.label}: ${info.desc.replace('{v}', val)}">${info.label.slice(0,3).toUpperCase()} ${val}</span>`;
+  }).join('');
+
+  v.innerHTML = `<div class="screen-combat">
+    <div class="arena-stage act-bg-${state.act} ${combat.type === 'elite' ? 'is-elite' : ''} ${combat.type === 'boss' ? 'is-boss' : ''} ${state.act === 4 ? 'boss-act4' : ''}" style="background-image:url('${ART_PATHS['bg' + Math.min(4, Math.max(1, state.act))]}')">
+      <div class="arena-bg-overlay"></div>
+      <div class="arena-title-chip">${actDef.name} · Turn ${combat.turn}</div>
+      <div class="arena-counter-line"></div>
+
+      <!-- Player -->
+      <div class="combatant player">
+        <div style="min-height:22px"></div>
+        <div class="combatant-art">${SVG.hero(state.heroId)}</div>
+        <div class="unit-name">${state.heroName}</div>
+        <div class="hp-bar-wrap ${combat.block > 0 ? 'has-block' : ''}">
+          ${combat.block > 0 ? `<div class="block-shield">${combat.block}</div>` : ''}
+          <div class="hp-bar-fill" style="width:${Math.max(0, (state.hp / state.maxHp) * 100)}%"></div>
+          <div class="hp-bar-text">${state.hp} / ${state.maxHp}</div>
+        </div>
+        <div class="charge-track" title="Espresso Charge (${combat.charge}/5). At 5: Over-Extract! (10 dmg to ALL & +1 Energy)">${chargePips}</div>
+        <div class="status-row">${pStatuses}</div>
+      </div>
+
+      <!-- Enemies -->
+      <div class="enemies-cluster">
+        ${combat.enemies.map((e, idx) => {
+          const mv = e.intent;
+          let intentTxt = '…', intentCls = 'special';
+          if (mv && !e.dead) {
+            if (mv.type === 'attack') {
+              const d = calcAttackDmg(mv.dmg, e.status, combat.playerStatus);
+              intentTxt = `${ICO.sword(12)} ${d}${mv.hits > 1 ? `×${mv.hits}` : ''}`;
+              intentCls = 'attack';
+            } else if (mv.type === 'block') {
+              intentTxt = `${ICO.shield(12)} ${mv.block}`;
+              intentCls = 'block';
+            } else if (mv.type === 'buff') {
+              intentTxt = `${ICO.up(12)} Buff${mv.block ? ` +${mv.block}` : ''}`;
+              intentCls = 'buff';
+            } else if (mv.type === 'debuff') {
+              intentTxt = `${ICO.debuff(12)} ${mv.dmg ? `${calcAttackDmg(mv.dmg, e.status, combat.playerStatus)} + ` : ''}Debuff`;
+              intentCls = 'debuff';
+            }
+          }
+          const eStatuses = Object.entries(e.status).map(([k, val]) => {
+            const info = STATUS_INFO[k] || { label: k, icon: '•', cls: 'pos', desc: '' };
+            return `<span class="status-chip ${info.cls}" title="${info.label}: ${info.desc.replace('{v}', val)}">${info.label.slice(0,3).toUpperCase()} ${val}</span>`;
+          }).join('');
+          return `<div class="combatant enemy ${e.boss ? 'boss-unit' : ''} ${e.isFinal ? 'boss-phase-' + e.phase : ''} ${idx === combat.targetIdx && !e.dead ? 'targeted' : ''} ${e.dead ? 'dead' : ''}" data-eidx="${idx}" data-euid="${e.uid}">
+            <div class="intent-badge ${intentCls}">${intentTxt}</div>
+            <div class="combatant-art">${SVG.enemy(e.kind, e.phase)}</div>
+            <div class="unit-name">${e.name}${e.isFinal ? ` (P${e.phase})` : ''}</div>
+            <div class="hp-bar-wrap ${e.block > 0 ? 'has-block' : ''}">
+              ${e.block > 0 ? `<div class="block-shield">${e.block}</div>` : ''}
+              <div class="hp-bar-fill" style="width:${Math.max(0, (e.hp / e.maxHp) * 100)}%"></div>
+              <div class="hp-bar-text">${e.hp} / ${e.maxHp}</div>
+            </div>
+            <div class="status-row">${eStatuses}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="combat-controls">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="energy-orb">
+          <div class="e-num">${combat.energy}/${combat.maxEnergy}</div>
+          <div class="e-lbl">Energy</div>
+        </div>
+        <button class="pile-btn" id="btn-draw-pile"><span>Draw</span><span class="p-cnt">${combat.draw.length}</span></button>
+        <button class="pile-btn" id="btn-discard-pile"><span>Discard</span><span class="p-cnt">${combat.discard.length}</span></button>
+        ${combat.exhaust.length ? `<button class="pile-btn" id="btn-exhaust-pile"><span>Exhaust</span><span class="p-cnt">${combat.exhaust.length}</span></button>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;color:var(--sb-muted);display:none" class="combo-hint">Combo: ${combat.cardsPlayedThisTurn}</span>
+        <button class="end-turn-btn" id="btn-end-turn" ${combat.busy ? 'disabled' : ''}>End Turn ↵</button>
+      </div>
+    </div>
+
+    <div class="hand-zone" id="hand-zone">
+      ${combat.hand.map((c, i) => `<div data-hidx="${i}">${renderCardHTML(c)}</div>`).join('')}
+    </div>
+  </div>`;
+
+  // Target selection
+  v.querySelectorAll('.combatant.enemy').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = Number(el.dataset.eidx);
+      if (combat.enemies[idx] && !combat.enemies[idx].dead) {
+        combat.targetIdx = idx;
+        renderCombat(v);
+      }
+    });
+  });
+  // Play card
+  v.querySelectorAll('[data-hidx]').forEach(el => {
+    el.addEventListener('click', () => playCard(Number(el.dataset.hidx)));
+  });
+  // Piles
+  document.getElementById('btn-draw-pile').addEventListener('click', () => showCardListModal(`Draw Pile (${combat.draw.length})`, combat.draw));
+  document.getElementById('btn-discard-pile').addEventListener('click', () => showCardListModal(`Discard Pile (${combat.discard.length})`, combat.discard));
+  document.getElementById('btn-exhaust-pile')?.addEventListener('click', () => showCardListModal(`Exhaust Pile (${combat.exhaust.length})`, combat.exhaust));
+  document.getElementById('btn-end-turn').addEventListener('click', endTurn);
+}
+
+function renderReward(v) {
+  const r = state.rewards;
+  if (!r) { showScreen('map'); return; }
+
+  v.innerHTML = `<div class="panel-screen">
+    <div class="panel-header">
+      <h2>Order Fulfilled!</h2>
+      <button class="btn-primary" id="btn-reward-continue">${r.isBoss ? `Advance to Act ${state.act + 1} →` : 'Continue Map →'}</button>
+    </div>
+    <div class="reward-list">
+      ${r.stars ? `<div class="reward-row" id="rw-stars"><span>STARS Collect ${r.stars} Stars${hasRelic('gold_card') ? ' (+25% Gold Card)' : ''}</span><span style="color:var(--sb-gold-bright)">Claim</span></div>` : ''}
+      ${r.potion ? `<div class="reward-row" id="rw-potion"><span>${POTIONS[r.potion].icon} ${POTIONS[r.potion].name}</span><span style="color:var(--sb-mint)">Take Drink</span></div>` : ''}
+      ${r.randomRelic ? `<div class="reward-row" id="rw-rrelic"><span>🎁 Elite Relic Chest</span><span style="color:var(--sb-gold-bright)">Open</span></div>` : ''}
+      ${r.relic ? `<div class="reward-row" id="rw-relic"><span>${RELICS[r.relic].icon} Boss Relic: ${RELICS[r.relic].name}</span><span style="color:var(--sb-gold-bright)">Claim</span></div>` : ''}
+    </div>
+    ${r.cards && r.cards.length ? `
+      <div class="shop-section-title" style="text-align:center">Pick 1 Card to Add to Your Deck</div>
+      <div class="cards-row">
+        ${r.cards.map((c, i) => `<div data-rci="${i}" style="cursor:pointer">${renderCardHTML(c)}</div>`).join('')}
+      </div>
+    ` : ''}
+  </div>`;
+
+  document.getElementById('rw-stars')?.addEventListener('click', () => { addStars(r.stars); r.stars = 0; Sound.play('coin'); saveRun(); renderReward(v); });
+  document.getElementById('rw-potion')?.addEventListener('click', () => {
+    const idx = state.potions.findIndex(p => !p);
+    if (idx === -1) { toast('Drink belt full!'); return; }
+    state.potions[idx] = r.potion; r.potion = null; Sound.play('steam'); updateHUD(); saveRun(); renderReward(v);
+  });
+  document.getElementById('rw-rrelic')?.addEventListener('click', () => { giveRandomRelic(); r.randomRelic = false; saveRun(); renderReward(v); });
+  document.getElementById('rw-relic')?.addEventListener('click', () => { addRelic(r.relic); r.relic = null; saveRun(); renderReward(v); });
+  v.querySelectorAll('[data-rci]').forEach(el => {
+    el.addEventListener('click', () => {
+      const c = r.cards[Number(el.dataset.rci)];
+      state.deck.push(c);
+      r.cards = [];
+      Sound.play('card');
+      toast(`Added ${CARDS[c.id].name} to deck!`);
+      saveRun();
+      renderReward(v);
+    });
+  });
+  document.getElementById('btn-reward-continue').addEventListener('click', () => {
+    const wasBoss = r.isBoss;
+    state.rewards = null;
+    if (wasBoss && state.act < 4) {
+      state.act += 1;
+      state.hp = Math.min(state.maxHp, state.hp + Math.round((state.maxHp - state.hp) * 0.75));
+      state.map = generateActMap(state.act);
+      state.currentNodeId = null;
+      if (state.heroId === 'gwen') giveRandomPotion();
+      toast(`Welcome to Act ${state.act}: ${ACTS[state.act - 1].name}!`);
+    }
+    saveRun();
+    showScreen('map');
+  });
+}
+
+function renderRest(v) {
+  const healAmt = Math.round(state.maxHp * 0.3);
+  v.innerHTML = `<div class="panel-screen">
+    <div class="panel-header">
+      <h2>The Breakroom</h2>
+      <span style="color:var(--sb-muted);font-size:13px">Take a breather before the next rush.</span>
+    </div>
+    <div class="rest-grid">
+      <button class="rest-option" id="rest-heal">
+        <div class="ro-icon">${ICO.rest(34)}</div>
+        <div class="ro-title">Rest</div>
+        <div class="ro-desc">Recover 30% of Max HP (+${healAmt} HP).</div>
+      </button>
+      <button class="rest-option" id="rest-smith">
+        <div class="ro-icon">${ICO.hammer(34)}</div>
+        <div class="ro-title">Train / Smith</div>
+        <div class="ro-desc">Upgrade any card in your deck to its + version.</div>
+      </button>
+      <button class="rest-option" id="rest-brew">
+        <div class="ro-icon">${ICO.flask(34)}</div>
+        <div class="ro-title">Brew a Drink</div>
+        <div class="ro-desc">Mix a random Drink Potion for your belt.</div>
+      </button>
+    </div>
+  </div>`;
+
+  document.getElementById('rest-heal').addEventListener('click', () => {
+    changeHp(healAmt);
+    toast(`Rested! +${healAmt} HP`);
+    saveRun();
+    showScreen('map');
+  });
+  document.getElementById('rest-smith').addEventListener('click', () => {
+    const elig = state.deck.filter(c => !c.upgraded && CARDS[c.id]?.up);
+    if (!elig.length) { toast('All cards are already upgraded!'); return; }
+    openModal('Choose a Card to Upgrade (+)', `<div class="cards-row">${elig.map(c => `<div data-upuid="${c.uid}" style="cursor:pointer">${renderCardHTML(c)}</div>`).join('')}</div>`);
+    document.querySelectorAll('[data-upuid]').forEach(el => {
+      el.addEventListener('click', () => {
+        const card = state.deck.find(c => c.uid === el.dataset.upuid);
+        if (card) { card.upgraded = true; Sound.play('buff'); toast(`Upgraded ${CARDS[card.id].name}+!`); }
+        closeModal();
+        saveRun();
+        showScreen('map');
+      });
+    });
+  });
+  document.getElementById('rest-brew').addEventListener('click', () => {
+    giveRandomPotion();
+    saveRun();
+    showScreen('map');
+  });
+}
+
+function openJoelShop() {
+  const disc = hasRelic('gold_card') ? 0.9 : 1;
+  const cardItems = [];
+  const used = new Set();
+  for (let i = 0; i < 5; i++) {
+    let id = randomCardFromPool(i === 4 ? 'Rare' : i >= 2 ? 'Uncommon' : 'Common', true);
+    while (used.has(id)) id = randomCardFromPool(null, true);
+    used.add(id);
+    const rarity = CARDS[id].rarity;
+    const base = rarity === 'Rare' ? 145 : rarity === 'Uncommon' ? 80 : 50;
+    const sale = i === 1;
+    cardItems.push({ card: makeCard(id, false), price: Math.round(base * (sale ? 0.5 : 1) * disc), sale, sold: false });
+  }
+  const relicPool = Object.values(RELICS).filter(r => r.rarity !== 'Starter' && r.rarity !== 'Boss' && !state.relics.includes(r.id));
+  const relicItems = shuffle(relicPool).slice(0, 3).map(r => ({ id: r.id, price: Math.round((r.rarity === 'Rare' ? 240 : 155) * disc), sold: false }));
+  const potIds = shuffle(Object.keys(POTIONS)).slice(0, 3);
+  const potionItems = potIds.map(id => ({ id, price: Math.round(55 * disc), sold: false }));
+
+  state.shop = {
+    line: JOEL_LINES[Math.floor(Math.random() * JOEL_LINES.length)],
+    cards: cardItems,
+    relics: relicItems,
+    potions: potionItems,
+    secretUsed: false
+  };
+  state.screen = 'shop';
+  saveRun();
+  renderCurrentScreen();
+}
+
+function renderShop(v) {
+  const sh = state.shop;
+  if (!sh) { openJoelShop(); return; }
+  const remCost = Math.round(state.removeCost * (hasRelic('black_card') ? 0.5 : 1));
+
+  v.innerHTML = `<div class="panel-screen">
+    <div class="panel-header">
+      <h2>Joel's Coffee & Gear Shop</h2>
+      <button class="btn-primary" id="btn-leave-shop">Leave Shop →</button>
+    </div>
+    <div class="joel-banner">
+      <div class="joel-portrait">${SVG.joel()}</div>
+      <div class="joel-bubble">"${sh.line}"</div>
+    </div>
+
+    <div class="shop-section-title">Featured Cards</div>
+    <div class="cards-row">
+      ${sh.cards.map((it, i) => `
+        <div class="shop-item-wrap" style="${it.sold ? 'opacity:0.25;pointer-events:none' : 'cursor:pointer'}" data-sci="${i}">
+          ${renderCardHTML(it.card)}
+          <div class="price-tag ${it.sale ? 'sale' : ''} ${state.stars < it.price ? 'too-expensive' : ''}">${it.sale ? 'SALE ' : ''}STARS ${it.price}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="shop-section-title">Relics</div>
+    <div class="shop-relic-grid">
+      ${sh.relics.map((it, i) => {
+        const r = RELICS[it.id];
+        return `<div class="shop-box ${it.sold ? 'sold' : ''}" data-sri="${i}">
+          <div><strong>${r.icon} ${r.name}</strong><div style="font-size:11px;color:#cfe0d8;margin-top:3px">${r.desc}</div></div>
+          <div class="price-tag ${state.stars < it.price ? 'too-expensive' : ''}" style="align-self:flex-start">STARS ${it.price}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="shop-section-title">Drink Potions</div>
+    <div class="shop-relic-grid">
+      ${sh.potions.map((it, i) => {
+        const p = POTIONS[it.id];
+        return `<div class="shop-box ${it.sold ? 'sold' : ''}" data-spi="${i}">
+          <div><strong>${p.icon} ${p.name}</strong><div style="font-size:11px;color:#cfe0d8;margin-top:3px">${p.desc}</div></div>
+          <div class="price-tag ${state.stars < it.price ? 'too-expensive' : ''}" style="align-self:flex-start">STARS ${it.price}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="shop-relic-grid" style="margin-top:6px">
+      <div class="shop-box" id="shop-remove">
+        <div><strong>Void a Receipt (Remove Card)</strong><div style="font-size:11px;color:#cfe0d8;margin-top:3px">Permanently remove 1 card from your deck.</div></div>
+        <div class="price-tag ${state.stars < remCost ? 'too-expensive' : ''}" style="align-self:flex-start">STARS ${remCost}</div>
+      </div>
+      <div class="shop-box ${sh.secretUsed ? 'sold' : ''}" id="shop-secret">
+        <div><strong>Joel's Secret Reserve</strong><div style="font-size:11px;color:#cfe0d8;margin-top:3px">Mystery bargain: upgrade 2 random cards or gain a random Rare Card!</div></div>
+        <div class="price-tag ${state.stars < 90 ? 'too-expensive' : ''}" style="align-self:flex-start">STARS 90</div>
+      </div>
+    </div>
+  </div>`;
+
+  v.querySelectorAll('[data-sci]').forEach(el => {
+    el.addEventListener('click', () => {
+      const it = sh.cards[Number(el.dataset.sci)];
+      if (it.sold || state.stars < it.price) { toast('Not enough Stars!'); return; }
+      state.stars -= it.price; it.sold = true; state.deck.push(it.card);
+      sh.line = "Pleasure doing business with you!";
+      Sound.play('coin'); saveRun(); renderShop(v);
+    });
+  });
+  v.querySelectorAll('[data-sri]').forEach(el => {
+    el.addEventListener('click', () => {
+      const it = sh.relics[Number(el.dataset.sri)];
+      if (it.sold || state.stars < it.price) { toast('Not enough Stars!'); return; }
+      state.stars -= it.price; it.sold = true; addRelic(it.id);
+      sh.line = "That relic has seen some wild morning rushes.";
+      Sound.play('coin'); saveRun(); renderShop(v);
+    });
+  });
+  v.querySelectorAll('[data-spi]').forEach(el => {
+    el.addEventListener('click', () => {
+      const it = sh.potions[Number(el.dataset.spi)];
+      if (it.sold || state.stars < it.price) { toast('Not enough Stars!'); return; }
+      const slot = state.potions.findIndex(p => !p);
+      if (slot === -1) { toast('Drink belt is full!'); return; }
+      state.stars -= it.price; it.sold = true; state.potions[slot] = it.id;
+      sh.line = "Sip responsibly — or don't!";
+      Sound.play('coin'); updateHUD(); saveRun(); renderShop(v);
+    });
+  });
+  document.getElementById('shop-remove').addEventListener('click', () => {
+    if (state.stars < remCost) { toast('Not enough Stars!'); return; }
+    openModal('Void a Receipt — Remove 1 Card', `<div class="cards-row">${state.deck.map(c => `<div data-rmuid="${c.uid}" style="cursor:pointer">${renderCardHTML(c)}</div>`).join('')}</div>`);
+    document.querySelectorAll('[data-rmuid]').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = state.deck.findIndex(c => c.uid === el.dataset.rmuid);
+        if (idx >= 0) {
+          state.deck.splice(idx, 1);
+          state.stars -= remCost;
+          state.removeCost += 25;
+          sh.line = "Shredded. What receipt?";
+          Sound.play('coin');
+        }
+        closeModal(); saveRun(); renderShop(v);
+      });
+    });
+  });
+  document.getElementById('shop-secret').addEventListener('click', () => {
+    if (sh.secretUsed || state.stars < 90) { toast('Not enough Stars!'); return; }
+    state.stars -= 90; sh.secretUsed = true;
+    if (Math.random() < 0.5) {
+      upgradeRandomCard(); upgradeRandomCard();
+      sh.line = "Freshly calibrated! Two upgrades straight from the back.";
+    } else {
+      const r = randomCardFromPool('Rare');
+      addCardToDeck(r, true);
+      sh.line = `Don't tell corporate I gave you ${CARDS[r].name}+.`;
+    }
+    Sound.play('coin'); saveRun(); renderShop(v);
+  });
+  document.getElementById('btn-leave-shop').addEventListener('click', () => showScreen('map'));
+}
+
+function openEvent() {
+  const idx = Math.floor(Math.random() * EVENTS.length);
+  state.event = { idx, result: null };
+  state.screen = 'event';
+  saveRun();
+  renderCurrentScreen();
+}
+
+function renderEvent(v) {
+  const ev = EVENTS[state.event.idx] || EVENTS[0];
+  v.innerHTML = `<div class="panel-screen">
+    <div class="panel-header">
+      <h2>${ev.title}</h2>
+    </div>
+    <div class="event-text">${state.event.result || ev.text}</div>
+    ${state.event.result
+      ? `<button class="btn-primary" id="btn-ev-done" style="align-self:flex-start">Continue Map →</button>`
+      : `<div class="event-choices">${ev.choices.map((ch, i) => `
+          <button class="event-choice-btn" data-eci="${i}" ${ch.disabled && ch.disabled() ? 'disabled' : ''}>
+            ${ch.label}
+            <small>${ch.sub}</small>
+          </button>
+        `).join('')}</div>`}
+  </div>`;
+
+  v.querySelectorAll('[data-eci]').forEach(el => {
+    el.addEventListener('click', () => {
+      const ch = ev.choices[Number(el.dataset.eci)];
+      if (ch.disabled && ch.disabled()) return;
+      const res = ch.act();
+      if (state.hp > 0) {
+        state.event.result = res;
+        saveRun();
+        renderEvent(v);
+      }
+    });
+  });
+  document.getElementById('btn-ev-done')?.addEventListener('click', () => showScreen('map'));
+}
+
+function renderTreasure(v) {
+  v.innerHTML = `<div class="panel-screen" style="text-align:center;align-items:center">
+    <div style="color:var(--sb-gold-bright)">${ICO.chest(64)}</div>
+    <h2 style="font-family:var(--font-serif);color:var(--sb-gold-bright);margin:0">Supply Closet</h2>
+    <p style="max-width:440px;color:#cfe0d8">You found an unlocked Reserve Supply Closet stacked with unclaimed gear and Stars!</p>
+    <button class="btn-gold" id="btn-open-chest">Open Supply Chest</button>
+  </div>`;
+  document.getElementById('btn-open-chest').addEventListener('click', () => {
+    addStars(45 + Math.floor(Math.random() * 25));
+    giveRandomRelic();
+    Sound.play('victory');
+    saveRun();
+    showScreen('map');
+  });
+}
+
+function renderEndScreen(v, victory) {
+  v.innerHTML = `<div class="screen-title">
+    <div style="color:${victory ? 'var(--sb-gold-bright)' : '#ff8a80'}">${victory ? ICO.trophy(64) : ICO.cup(64)}</div>
+    <h1 class="title-h1" style="color:${victory ? 'var(--sb-gold-bright)' : '#ff8a80'}">${victory ? 'CITADEL CLEARED!' : 'Shift Ended Early'}</h1>
+    <div class="title-sub">${victory ? 'Baron Corporate Malfeasance Has Been Overthrown!' : `Defeated on Act ${state.act} · Floor ${state.stats.floorsCleared}`}</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;background:rgba(0,0,0,0.3);padding:12px 20px;border-radius:14px;border:1px solid rgba(203,162,88,0.35);font-size:13px">
+      <span>Hero: <strong>${state.heroName}</strong></span>
+      <span>Cards Played: <strong>${state.stats.cardsPlayed}</strong></span>
+      <span>Enemies Served: <strong>${state.stats.enemiesKilled}</strong></span>
+      <span>Bosses Slain: <strong>${state.stats.bossesSlain}</strong></span>
+    </div>
+    <div class="title-actions">
+      <button class="btn-primary" id="btn-play-again">BREW Clock In Again</button>
+    </div>
+  </div>`;
+  document.getElementById('btn-play-again').addEventListener('click', () => {
+    state = null;
+    renderTitle(v);
+  });
+}
+
+function showCardListModal(title, list) {
+  if (!list || !list.length) {
+    openModal(title, `<p style="color:var(--sb-muted)">Empty.</p>`);
+    return;
+  }
+  openModal(title, `<div class="cards-row">${list.map(c => renderCardHTML(c)).join('')}</div>`);
+}
+
+/* ============================================================
+   13. GLOBAL HUD & KEYBOARD BINDINGS
+   ============================================================ */
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.getElementById('btn-mute').addEventListener('click', () => Sound.toggle());
+document.getElementById('btn-view-deck').addEventListener('click', () => {
+  if (state && state.deck) showCardListModal(`Your Deck (${state.deck.length} Cards)`, state.deck);
+});
+document.getElementById('btn-view-map').addEventListener('click', () => {
+  if (!state) return;
+  if (state.screen === 'combat') { toast('Finish the battle first!'); return; }
+  showScreen('map');
+});
+document.getElementById('btn-menu').addEventListener('click', () => {
+  openModal('Shift Menu', `<div style="display:flex;flex-direction:column;gap:10px;max-width:300px;margin:0 auto">
+    <button class="btn-primary" id="m-resume">Resume Shift</button>
+    <button class="btn-secondary" id="m-save-exit">Save & Return to Title</button>
+    <button class="btn-danger" id="m-abandon">Abandon Shift</button>
+  </div>`);
+  document.getElementById('m-resume').addEventListener('click', closeModal);
+  document.getElementById('m-save-exit').addEventListener('click', () => { saveRun(); closeModal(); state = null; updateHUD(); FX.init();
+  renderTitle(document.getElementById('main-view')); });
+  document.getElementById('m-abandon').addEventListener('click', () => { clearSave(); closeModal(); state = null; updateHUD(); renderTitle(document.getElementById('main-view')); });
+});
+
+// Keyboard shortcuts during combat (1-9 play card, E end turn)
+window.addEventListener('keydown', e => {
+  if (!combat || state?.screen !== 'combat') return;
+  if (e.key.toLowerCase() === 'e') { endTurn(); return; }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 9 && combat.hand[n - 1]) playCard(n - 1);
+});
+
+// Init on load
+window.addEventListener('load', () => {
+  renderTitle(document.getElementById('main-view'));
+});
+})();

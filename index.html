@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Siren's Spire — Starbucks Fantasy Deck-Building Roguelike</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="hud-group">
+      <span class="hud-pill" id="hud-hero-name">Damien</span>
+      <span class="hud-pill hp" id="hud-hp">80/80 HP</span>
+      <span class="hud-pill stars" id="hud-stars">99 Stars</span>
+      <span class="hud-pill floor" id="hud-floor">Act 1 · Fl 1</span>
+      <span class="hud-pill shift" id="hud-shift" style="display:none">Shift 1</span>
+    </div>
+    <div class="hud-group">
+      <button class="hud-btn" id="btn-view-deck" title="View Deck">Deck <span id="hud-deck-cnt">10</span></button>
+      <button class="hud-btn" id="btn-view-map" title="Toggle Map">Map</button>
+      <button class="hud-btn" id="btn-mute" title="Toggle Sound">SFX</button>
+      <button class="hud-btn" id="btn-menu" title="Main Menu">Menu</button>
+    </div>
+  </div>
+  <div id="hud-bar-sub">
+    <div class="relics-strip" id="relics-strip"></div>
+    <div class="potions-strip" id="potions-strip"></div>
+  </div>
+  <div id="main-view"></div>
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title">Title</h3>
+        <button class="hud-btn" id="modal-close">Close</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+  <canvas id="fx-canvas"></canvas>
+  <div id="toast"></div>
+</div>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
