@@ -1317,10 +1317,7 @@ function playCard(handIndex) {
     if (pArt) { pArt.classList.remove('lunge-right'); void pArt.offsetWidth; pArt.classList.add('lunge-right'); }
 
     const targets = c.target === 'all' ? combat.enemies.filter(e => !e.dead) : [target];
-    const pStyle = c.frost ? 'frost' : (c.scald ? 'fire' : (c.makeCrumbs || state.heroId === 'duy' ? 'blade' : 'espresso'));
-    targets.forEach(t => {
-      FX.projectile('.combatant.player .combatant-art', `[data-euid="${t.uid}"] .combatant-art`, pStyle);
-    });
+    FX.playCardVFX(c, targets);
     for (let h = 0; h < hits; h++) {
       targets.forEach(t => {
         if (!t.dead) {
@@ -1371,8 +1368,8 @@ function playCard(handIndex) {
   if (c.plated) { addStatus(combat.playerStatus, 'plated', c.plated); Sound.play('buff'); }
   if (c.crash) addStatus(combat.playerStatus, 'sugarCrash', c.crash);
   if (c.cleanse) { delete combat.playerStatus.decaf; delete combat.playerStatus.uncaffeinated; delete combat.playerStatus.sugarCrash; }
-  if (c.divineShield) { combat.playerStatus.divineShield = 1; spawnFloat('player', 'DIVINE SHIELD', 'special'); Sound.play('buff'); }
-  if (c.secret) { combat.secrets.push(c.secret); spawnFloat('player', 'SECRET SET', 'buff'); Sound.play('buff'); }
+  if (c.divineShield) { combat.playerStatus.divineShield = 1; spawnFloat('player', 'DIVINE SHIELD', 'special'); Sound.play('buff'); if (!c.dmg && !c.consumeChargeDmg) FX.playCardVFX(c, []); }
+  if (c.secret) { combat.secrets.push(c.secret); spawnFloat('player', 'SECRET SET', 'buff'); Sound.play('buff'); if (!c.dmg && !c.consumeChargeDmg) FX.playCardVFX(c, []); }
   if (c.summon) {
     if (combat.allies.length >= 3) combat.allies.shift();
     combat.allies.push(Object.assign({ uid: 'al_' + Math.random().toString(36).slice(2,8), maxHp: c.summon.hp }, c.summon));
@@ -1646,6 +1643,122 @@ const FX = {
     }
     this.ensureLoop();
   },
+  slashes: [],
+  slash(x, y, color = '#ffd54f', angle = -0.55, len = 128) {
+    if (!this.ctx) this.init();
+    if (!this.ctx) return;
+    this.slashes.push({ x, y, color, angle, len, life: 1 });
+    this.ensureLoop();
+  },
+  runeCircle(x, y, color = '#2ecc71', maxR = 66) {
+    this.ring(x, y, color, maxR);
+    this.ring(x, y, '#efd08a', maxR * 0.65);
+    this.burst(x, y, color, 16, 3.8);
+  },
+  secretSigil(x, y) {
+    this.ring(x, y, '#00c98d', 58);
+    this.burst(x, y, '#7dcea0', 14, 3.2);
+  },
+  finisherFlash(color = 'rgba(239,208,138,0.38)') {
+    const app = document.getElementById('app');
+    if (!app) return;
+    const fl = document.createElement('div');
+    fl.className = 'vfx-screen-flash';
+    fl.style.background = `radial-gradient(circle at 50% 45%, ${color}, transparent 72%)`;
+    app.appendChild(fl);
+    setTimeout(() => fl.remove(), 420);
+    app.classList.remove('screen-shake-heavy');
+    void app.offsetWidth;
+    app.classList.add('screen-shake-heavy');
+  },
+  playCardVFX(c, targets) {
+    const pEl = document.querySelector('.combatant.player .combatant-art');
+    const pr = pEl ? pEl.getBoundingClientRect() : null;
+    const px = pr ? pr.left + pr.width / 2 : window.innerWidth * 0.25;
+    const py = pr ? pr.top + pr.height / 2 : window.innerHeight * 0.35;
+    const nm = (c.name || '').toLowerCase();
+    const id = (c.id || '').toLowerCase();
+
+    // High-cost 4-5 Energy Finishers: cinematic vignette flash + heavy shake + dual shockwaves
+    if ((c.effCost || 0) >= 4) {
+      FX.finisherFlash(c.frost ? 'rgba(93,173,226,0.42)' : 'rgba(239,208,138,0.45)');
+      targets.forEach(t => {
+        const tEl = document.querySelector(`[data-euid="${t.uid}"] .combatant-art`);
+        if (tEl) {
+          const tr = tEl.getBoundingClientRect();
+          FX.ring(tr.left + tr.width/2, tr.top + tr.height/2, '#efd08a', 118);
+          FX.ring(tr.left + tr.width/2, tr.top + tr.height/2, '#ff6b35', 86);
+        }
+      });
+    }
+
+    // Attack-specific themes
+    if (c.dmg || c.consumeChargeDmg) {
+      const isFrost = !!(c.frost || nm.includes('frap') || nm.includes('matcha') || nm.includes('ice') || nm.includes('frost'));
+      const isFire = !!(c.scald || nm.includes('caramel') || nm.includes('scald') || nm.includes('burn') || nm.includes('hot'));
+      const isBakery = !!(c.makeCrumbs || nm.includes('croissant') || nm.includes('cake') || (c.hits && c.hits > 1) || (typeof state !== 'undefined' && state && state.heroId === 'duy'));
+      const isBlade = nm.includes('blade') || nm.includes('strike') || nm.includes('espresso') || nm.includes('ristretto') || id.includes('excalibur');
+      const pStyle = isFrost ? 'frost' : (isFire ? 'fire' : (isBakery ? 'blade' : 'espresso'));
+
+      targets.forEach(t => {
+        const tEl = document.querySelector(`[data-euid="${t.uid}"] .combatant-art`);
+        const tr = tEl ? tEl.getBoundingClientRect() : null;
+        const tx = tr ? tr.left + tr.width / 2 : window.innerWidth * 0.72;
+        const ty = tr ? tr.top + tr.height / 2 : window.innerHeight * 0.35;
+
+        FX.projectile('.combatant.player .combatant-art', `[data-euid="${t.uid}"] .combatant-art`, pStyle);
+
+        if (isFrost) {
+          FX.ring(tx, ty, '#5dade2', 82);
+          FX.burst(tx, ty, '#a9dfbf', 14, 5.2);
+          FX.burst(tx, ty, '#85c1e9', 10, 4.4);
+        } else if (isFire) {
+          FX.ring(tx, ty, '#ff6b35', 76);
+          FX.burst(tx, ty, '#ff9f43', 16, 5.8);
+        } else if (isBakery) {
+          const hitCount = Math.min(4, c.hits || 2);
+          for (let h = 0; h < hitCount; h++) {
+            setTimeout(() => {
+              FX.slash(tx + (Math.random()-0.5)*28, ty + (Math.random()-0.5)*24, '#efd08a', -0.9 + h * 0.65, 92);
+              FX.burst(tx, ty, '#f5cba7', 8, 4.5);
+            }, h * 65);
+          }
+        } else if (isBlade) {
+          FX.slash(tx, ty, '#ffd54f', -0.55, 128);
+          FX.burst(tx, ty, '#ffbe55', 14, 5.6);
+        } else {
+          FX.slash(tx, ty, '#efd08a', -0.35, 108);
+          FX.burst(tx, ty, '#ffd54f', 10, 4.6);
+        }
+
+        // Lifesteal siphon orbs returning to hero
+        if (c.lifesteal) {
+          setTimeout(() => {
+            FX.projectile(`[data-euid="${t.uid}"] .combatant-art`, '.combatant.player .combatant-art', 'lifesteal');
+            FX.burst(px, py, '#ff6b81', 10, 3.6);
+          }, 120);
+        }
+      });
+    }
+
+    // Defensive / Utility VFX
+    if (c.block || c.doubleBlock || c.foam) {
+      FX.ring(px, py, '#5dade2', 88);
+      FX.ring(px, py, '#efd08a', 60);
+      FX.burst(px, py, '#85c1e9', 10, 3.2);
+    }
+    if (c.divineShield) {
+      FX.ring(px, py, '#ffeaa7', 96);
+      FX.burst(px, py, '#ffffff', 16, 3.5);
+    }
+    if (c.secret) {
+      FX.secretSigil(px, py - 36);
+    }
+    if (c.summon) {
+      FX.runeCircle(px + 84, py + 28, '#2ecc71', 64);
+    }
+  },
+
   ring(x, y, color = '#5dade2', maxR = 72) {
     if (!this.ctx) this.init();
     if (!this.ctx) return;
@@ -1665,6 +1778,7 @@ const FX = {
       frost: '#5dade2',
       fire: '#ff6b35',
       blade: '#efd08a',
+      lifesteal: '#ff5277',
       enemy: '#ff4757'
     };
     this.projs.push({
@@ -1678,6 +1792,31 @@ const FX = {
   loop() {
     if (!this.ctx) return;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // Diagonal blade / crescent slashes
+    if (this.slashes) {
+      for (let i = this.slashes.length - 1; i >= 0; i--) {
+        const sl = this.slashes[i];
+        sl.life -= 0.085;
+        if (sl.life <= 0) { this.slashes.splice(i, 1); continue; }
+        this.ctx.save();
+        this.ctx.translate(sl.x, sl.y);
+        this.ctx.rotate(sl.angle);
+        this.ctx.globalAlpha = Math.max(0, sl.life);
+        this.ctx.strokeStyle = sl.color;
+        this.ctx.lineWidth = 7 * sl.life + 1;
+        this.ctx.lineCap = 'round';
+        this.ctx.beginPath();
+        this.ctx.arc(0, 0, sl.len * 0.45, -Math.PI * 0.35, Math.PI * 0.35);
+        this.ctx.stroke();
+        this.ctx.strokeStyle = '#ffffff';
+        this.ctx.lineWidth = 2.4 * sl.life;
+        this.ctx.beginPath();
+        this.ctx.arc(0, 0, sl.len * 0.45, -Math.PI * 0.28, Math.PI * 0.28);
+        this.ctx.stroke();
+        this.ctx.restore();
+      }
+    }
 
     // Expanding shockwave rings
     for (let i = this.rings.length - 1; i >= 0; i--) {
@@ -1737,7 +1876,7 @@ const FX = {
       this.ctx.fill();
     }
     this.ctx.globalAlpha = 1;
-    if (this.parts.length || this.projs.length || this.rings.length) this.raf = requestAnimationFrame(() => this.loop());
+    if (this.parts.length || this.projs.length || this.rings.length || (this.slashes && this.slashes.length)) this.raf = requestAnimationFrame(() => this.loop());
     else this.raf = null;
   }
 };
@@ -2284,7 +2423,7 @@ function renderCombat(v = document.getElementById('main-view')) {
     <div class="arena-stage act-bg-${state.act} ${combat.type === 'elite' ? 'is-elite' : ''} ${combat.type === 'boss' ? 'is-boss' : ''} ${state.act === 4 ? 'boss-act4' : ''}" style="background-image:url('${ART_PATHS['bg' + Math.min(4, Math.max(1, state.act))]}')">
       <div class="arena-bg-overlay"></div>
       <div class="arena-title-chip">${actDef.name} · Turn ${combat.turn}</div>
-      <div class="arena-counter-line"></div>
+      <div class="arena-counter-line"></div><div class="arena-ambient-fx act-fx-${state.act}" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
       <!-- Player -->
       ${combat.allies && combat.allies.length ? `<div class="allies-strip">${combat.allies.map(a => `<div class="ally-card ${a.taunt ? 'taunt' : ''}"><div>${a.taunt ? '[TAUNT] ' : ''}${a.name}</div><div style="font-size:9px;color:#cfe0d8">HP ${a.hp}/${a.maxHp}${a.atk ? ` · ATK ${a.atk}` : ''}</div><div class="ally-hp-bar"><div class="ally-hp-fill" style="width:${Math.max(0,(a.hp/a.maxHp)*100)}%"></div></div></div>`).join('')}</div>` : ''}
