@@ -2884,3 +2884,52 @@ body:has(.screen-combat) {
 .combatant .hp-bar-wrap {
   flex-shrink: 0 !important;
 }
+
+/* === v0.12: KEYBOARD/CONTROLLER FOCUS RINGS & CROSS-DEVICE MOBILE POLISH === */
+button, .card, .hero-card, .map-node, .comp-chip, .comp-tab, .potion-slot, .relic-chip, .combatant.enemy {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible, .pad-focused {
+  outline: 2.5px solid #ffe082 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 18px rgba(239, 208, 138, 0.72) !important;
+  z-index: 26 !important;
+}
+.card.pad-focused {
+  box-shadow: 0 0 0 3px #ffe082, 0 0 24px rgba(239, 208, 138, 0.9) !important;
+}
+
+/* Mobile landscape phone comfort (e.g. 844x390) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen-combat {
+    grid-template-rows: minmax(0, 1fr) 48px 156px !important;
+    gap: 4px !important;
+    padding: 3px 8px 4px !important;
+  }
+  .combat-controls {
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+  }
+  .hand-zone {
+    height: 156px !important;
+    min-height: 156px !important;
+    max-height: 156px !important;
+    flex: 0 0 156px !important;
+    padding: 4px 8px 2px !important;
+  }
+  .card, .card.unplayable, .card.playable {
+    width: 118px !important;
+    min-width: 112px !important;
+    height: 148px !important;
+    min-height: 148px !important;
+    max-height: 148px !important;
+  }
+  .card-art { height: 50px !important; }
+  .combatant.player .combatant-art,
+  .combatant.enemy .combatant-art {
+    width: 72px !important;
+    height: 72px !important;
+  }
+}

@@ -2113,7 +2113,13 @@ function renderTitle(v) {
       <p><strong>2. Watch Enemy Intents:</strong> Floating tags above enemies telegraph their next move. Click an enemy to target it before playing single-target cards.</p>
       <p><strong>3. Espresso Charge & Combos:</strong> Filling all 5 Charge pips triggers <strong>Over-Extract!</strong> (auto-deals 10 damage to ALL enemies and grants +1 Energy).</p>
       <p><strong>4. Hearthstone Keywords:</strong> <em>Battlecry</em> (instant effect), <em>Combo</em> (bonus if another card was played this turn), <em>Discover</em> (pick 1 of 3 cards to hand), <em>Divine Shield</em> (negates next hit completely), <em>Secret</em> (hidden trap triggered on hit), <em>Lifesteal</em> (heal equal to damage dealt), and <em>Summon / Taunt</em> (helper units).</p>
-      <p><strong>5. Controls:</strong> Click cards or press <strong>1–9</strong> to play, <strong>E</strong> to End Turn, and use the Drink slots in the top bar during combat. Progress auto-saves to your browser!</p>
+      <div style="border-top:1px solid rgba(203,162,88,0.3);padding-top:8px;margin-top:2px;font-size:13.5px">
+        <p style="margin-bottom:6px"><strong>5. Controls — Desktop, Controller & Mobile:</strong></p>
+        <p style="margin:3px 0"><strong>Mouse:</strong> Click cards, enemies, buttons, and top-bar Drinks directly.</p>
+        <p style="margin:3px 0"><strong>Keyboard:</strong> <strong>1–9/0</strong> play cards · <strong>A/D</strong> or <strong>←/→</strong> navigate · <strong>↑/↓</strong> or <strong>Tab</strong> cycle enemy target · <strong>Enter/Space</strong> confirm · <strong>E</strong> End Turn · <strong>Z/X/C</strong> Drinks · <strong>V</strong> Deck · <strong>M</strong> Map · <strong>F</strong> Fullscreen · <strong>Esc</strong> Back/Menu.</p>
+        <p style="margin:3px 0"><strong>Controller (Xbox / PlayStation):</strong> <strong>D-Pad / Left Stick</strong> navigate · <strong>LB/RB</strong> target enemy · <strong>A/✕</strong> confirm/play · <strong>B/○</strong> back · <strong>X/□</strong> End Turn · <strong>Y/△</strong> Deck · <strong>Start</strong> Menu · <strong>Select</strong> Map.</p>
+        <p style="margin:3px 0"><strong>Mobile Touch:</strong> Tap cards to play, tap enemies to target, swipe across relics or hand tray, and tap <strong>Full</strong> for immersive mode. Progress auto-saves!</p>
+      </div>
     </div>`);
   });
   document.getElementById('btn-stats').addEventListener('click', () => {
@@ -2920,13 +2926,208 @@ document.getElementById('btn-menu').addEventListener('click', () => {
   document.getElementById('m-abandon').addEventListener('click', () => { clearSave(); closeModal(); state = null; updateHUD(); renderTitle(document.getElementById('main-view')); });
 });
 
-// Keyboard shortcuts during combat (1-9 play card, E end turn)
-window.addEventListener('keydown', e => {
+/* ============================================================
+   13b. UNIFIED KEYBOARD, FOCUS & GAMEPAD CONTROLLER SUPPORT (v0.12)
+   ============================================================ */
+let _focusIdx = -1;
+
+function getFocusableItems() {
+  const modal = document.getElementById('modal');
+  if (modal && modal.classList.contains('open')) {
+    return Array.from(modal.querySelectorAll('button:not([disabled]), [data-ct], [data-fown], [data-fhero], [data-fcost], [data-ftype], [data-disc], [data-upuid], [data-rmuid]'));
+  }
+  if (combat && state?.screen === 'combat') {
+    const cards = Array.from(document.querySelectorAll('#hand-zone [data-hidx]'));
+    if (cards.length) return cards;
+    const endBtn = document.getElementById('btn-end-turn');
+    return endBtn && !endBtn.disabled ? [endBtn] : [];
+  }
+  return Array.from(document.querySelectorAll('#main-view button:not([disabled]), #main-view .hero-card, #main-view .map-node.available, #main-view .shop-item:not(.sold), #main-view .event-choice, #main-view .reward-opt, #main-view [data-rci], #main-view [data-hid], #main-view .rest-option'));
+}
+
+function clearFocusRing() {
+  document.querySelectorAll('.pad-focused').forEach(el => el.classList.remove('pad-focused'));
+}
+
+function setFocusIndex(idx) {
+  const items = getFocusableItems();
+  if (!items.length) { _focusIdx = -1; clearFocusRing(); return; }
+  _focusIdx = ((idx % items.length) + items.length) % items.length;
+  clearFocusRing();
+  const el = items[_focusIdx];
+  el.classList.add('pad-focused');
+  if (el.scrollIntoView) {
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (e) {}
+  }
+}
+
+function moveFocus(delta) {
+  const items = getFocusableItems();
+  if (!items.length) return;
+  if (_focusIdx < 0 || _focusIdx >= items.length) setFocusIndex(delta > 0 ? 0 : items.length - 1);
+  else setFocusIndex(_focusIdx + delta);
+}
+
+function activateFocused() {
+  const items = getFocusableItems();
+  if (!items.length) return;
+  if (_focusIdx < 0 || _focusIdx >= items.length) { setFocusIndex(0); return; }
+  const el = items[_focusIdx];
+  if (!el) return;
+  if (el.dataset && el.dataset.hidx !== undefined && combat && state?.screen === 'combat') {
+    playCard(Number(el.dataset.hidx));
+    return;
+  }
+  el.click();
+}
+
+function cycleEnemyTarget(delta = 1) {
   if (!combat || state?.screen !== 'combat') return;
-  if (e.key.toLowerCase() === 'e') { endTurn(); return; }
-  const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= 9 && combat.hand[n - 1]) playCard(n - 1);
+  const alive = combat.enemies.map((e, i) => (!e.dead ? i : -1)).filter(i => i >= 0);
+  if (!alive.length) return;
+  const cur = alive.indexOf(combat.targetIdx);
+  const nextPos = cur === -1 ? 0 : ((cur + delta) % alive.length + alive.length) % alive.length;
+  combat.targetIdx = alive[nextPos];
+  Sound.play('click');
+  renderCombat();
+}
+
+function handleBackAction() {
+  const modal = document.getElementById('modal');
+  if (modal && modal.classList.contains('open')) { closeModal(); _focusIdx = -1; clearFocusRing(); return; }
+  if (document.querySelector('.pad-focused')) { _focusIdx = -1; clearFocusRing(); return; }
+  if (state && state.screen !== 'title') {
+    document.getElementById('btn-menu')?.click();
+  }
+}
+
+function isTypingInField(target) {
+  if (!target || !target.tagName) return false;
+  const tag = target.tagName.toUpperCase();
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!target.isContentEditable;
+}
+
+window.addEventListener('keydown', e => {
+  if (isTypingInField(e.target)) return;
+  const key = (e.key || '').toLowerCase();
+
+  if (key === 'escape') { e.preventDefault(); handleBackAction(); return; }
+  if (key === 'f' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleFullscreen(); return; }
+  if (key === 'v' && state && state.deck) { e.preventDefault(); document.getElementById('btn-view-deck')?.click(); return; }
+  if (key === 'm' && state && state.screen !== 'title' && state.screen !== 'select') { e.preventDefault(); document.getElementById('btn-view-map')?.click(); return; }
+
+  if (key === 'arrowleft' || key === 'a') { e.preventDefault(); moveFocus(-1); return; }
+  if (key === 'arrowright' || key === 'd') { e.preventDefault(); moveFocus(1); return; }
+  if (key === 'arrowup' || key === 'arrowdown' || key === 'tab') {
+    e.preventDefault();
+    if (combat && state?.screen === 'combat' && !(document.getElementById('modal')?.classList.contains('open'))) {
+      cycleEnemyTarget(key === 'arrowup' ? -1 : 1);
+    } else {
+      moveFocus(key === 'arrowup' ? -1 : 1);
+    }
+    return;
+  }
+  if (key === 'enter' || key === ' ') {
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.classList.contains('pad-focused')) {
+      e.preventDefault(); activateFocused(); return;
+    }
+    if (_focusIdx >= 0) { e.preventDefault(); activateFocused(); return; }
+    return;
+  }
+
+  // Combat-only hotkeys
+  if (!combat || state?.screen !== 'combat') return;
+  if (key === 'e') { e.preventDefault(); endTurn(); return; }
+  if (key === 'z') { e.preventDefault(); usePotion(0); return; }
+  if (key === 'x') { e.preventDefault(); usePotion(1); return; }
+  if (key === 'c') { e.preventDefault(); usePotion(2); return; }
+  if (key === '0' && combat.hand[9]) { e.preventDefault(); playCard(9); return; }
+  const n = parseInt(key, 10);
+  if (n >= 1 && n <= 9 && combat.hand[n - 1]) { e.preventDefault(); playCard(n - 1); }
 });
+
+// Web Gamepad API controller polling module
+const ControllerInput = {
+  DEADZONE: 0.35,
+  REPEAT_MS: 220,
+  lastMoveTs: 0,
+  prevButtons: {},
+  rafId: null,
+  started: false,
+
+  init() {
+    if (this.started) return;
+    this.started = true;
+    window.addEventListener('gamepadconnected', e => {
+      const name = e.gamepad && e.gamepad.id ? e.gamepad.id.split('(')[0].trim() : 'Controller';
+      toast(`Controller connected: ${name}`);
+      this.startLoop();
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      toast('Controller disconnected');
+      clearFocusRing();
+    });
+    this.startLoop();
+  },
+
+  startLoop() {
+    if (this.rafId) return;
+    const step = ts => {
+      this.poll(ts);
+      this.rafId = requestAnimationFrame(step);
+    };
+    this.rafId = requestAnimationFrame(step);
+  },
+
+  btnPressed(gp, idx) {
+    const cur = !!(gp.buttons[idx] && gp.buttons[idx].pressed);
+    const key = `${gp.index}_${idx}`;
+    const was = !!this.prevButtons[key];
+    this.prevButtons[key] = cur;
+    return cur && !was;
+  },
+
+  poll(ts) {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+    const pads = navigator.getGamepads();
+    let gp = null;
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i] && pads[i].connected) { gp = pads[i]; break; }
+    }
+    if (!gp) return;
+
+    // Navigation: D-pad or Left Stick with deadzone & repeat throttle
+    const axX = gp.axes[0] || 0;
+    const axY = gp.axes[1] || 0;
+    const left = (gp.buttons[14] && gp.buttons[14].pressed) || axX < -this.DEADZONE;
+    const right = (gp.buttons[15] && gp.buttons[15].pressed) || axX > this.DEADZONE;
+    const up = (gp.buttons[12] && gp.buttons[12].pressed) || axY < -this.DEADZONE;
+    const down = (gp.buttons[13] && gp.buttons[13].pressed) || axY > this.DEADZONE;
+
+    if ((left || right || up || down) && (ts - this.lastMoveTs >= this.REPEAT_MS)) {
+      this.lastMoveTs = ts;
+      if (left) moveFocus(-1);
+      else if (right) moveFocus(1);
+      else if (up || down) {
+        if (combat && state?.screen === 'combat' && !(document.getElementById('modal')?.classList.contains('open'))) {
+          cycleEnemyTarget(up ? -1 : 1);
+        } else {
+          moveFocus(up ? -1 : 1);
+        }
+      }
+    }
+
+    // Face & Shoulder buttons (edge-triggered)
+    if (this.btnPressed(gp, 0)) activateFocused();                           // A / Cross
+    if (this.btnPressed(gp, 1)) handleBackAction();                          // B / Circle
+    if (this.btnPressed(gp, 2) && combat && state?.screen === 'combat') endTurn(); // X / Square
+    if (this.btnPressed(gp, 3) && state && state.deck) document.getElementById('btn-view-deck')?.click(); // Y / Triangle
+    if (this.btnPressed(gp, 4)) cycleEnemyTarget(-1);                        // LB / L1
+    if (this.btnPressed(gp, 5)) cycleEnemyTarget(1);                         // RB / R1
+    if (this.btnPressed(gp, 8) && state && state.screen !== 'title' && state.screen !== 'select') document.getElementById('btn-view-map')?.click(); // Select / Back
+    if (this.btnPressed(gp, 9)) document.getElementById('btn-menu')?.click(); // Start
+  }
+};
 
 // Init on load (with immediate readyState guard & Skip button)
 let _booted = false;
@@ -2934,6 +3135,7 @@ function bootApp() {
   if (_booted) return;
   _booted = true;
   FX.init();
+  ControllerInput.init();
   renderTitle(document.getElementById('main-view'));
   const pre = document.getElementById('asset-preloader');
   const lbl = document.getElementById('preloader-label');
